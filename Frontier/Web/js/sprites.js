@@ -571,7 +571,7 @@ function drawProp(c, p) {
       poly(c, [x, y - 28, x + 8, y - 15, x, y - 4, x - 8, y - 15], on ? '#ffe27a' : '#7fb8c9'); poly(c, [x, y - 28, x + 8, y - 15, x, y - 14], on ? '#fff6c9' : '#b5dbe6');
       break; }
     case 'emitter': circ(c, x, y - 14, 13 + Math.sin(t * 4) * 1.5, 'rgba(255,226,122,.35)'); circ(c, x, y - 14, 9, '#ffb938'); circ(c, x, y - 14, 5, '#fff6c9'); break;
-    case 'dig': if (!(S && S.opened[p.id])) { ell(c, x, y, 13, 6, '#d6b25f'); line(c, x - 6, y - 3, x + 6, y + 3, '#8f5236', 2.5); line(c, x + 6, y - 3, x - 6, y + 3, '#8f5236', 2.5); } else ell(c, x, y, 11, 5, '#b5974a'); break;
+    case 'dig': if (p.map && S && !S.opened[p.id] && !mapDigOn(p)) break; if (!(S && S.opened[p.id])) { ell(c, x, y, 13, 6, '#d6b25f'); line(c, x - 6, y - 3, x + 6, y + 3, '#8f5236', 2.5); line(c, x + 6, y - 3, x - 6, y + 3, '#8f5236', 2.5); } else ell(c, x, y, 11, 5, '#b5974a'); break;
     case 'icicle': if (!p.gone) { shadow(c, x, y + 1, 10, 3, 0.25); rrect(c, x - 7, y - 6, 14, 8, 2, '#8d97a3'); poly(c, [x - 8, y - 44, x + 8, y - 44, x, y - 6], '#bfe3f2'); poly(c, [x - 8, y - 44, x - 1, y - 44, x, y - 6], '#eafafc'); rrect(c, x - 10, y - 48, 20, 6, 2, '#a2acb7'); } else rrect(c, x - 7, y - 6, 14, 8, 2, '#8d97a3'); break;
     case 'cave': {
       if (p.buried && !(S && S.flags.tombDug)) { shadow(c, x, y + 4, 30, 8, 0.25); ell(c, x, y - 6, 30, 16, '#d6b25f'); ell(c, x - 6, y - 12, 18, 9, '#e9c877'); line(c, x - 7, y - 10, x + 7, y - 2, '#8f5236', 3); line(c, x + 7, y - 10, x - 7, y - 2, '#8f5236', 3); break; }

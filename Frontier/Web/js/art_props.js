@@ -742,13 +742,13 @@ const ART_GLOW = {};    // kind -> (p) => [[dx, dy, radius, strength], ...]: war
     // scarf tails trail behind the facing direction
     const tail = (off, len, Kt) => { const sx = x - fx * 5, sy = B1 - 21.6, w1 = Math.sin(t * 7 + P.walk + off) * 2.4, w2 = Math.sin(t * 7 + P.walk + off - 1.2) * 3, hz = Math.abs(fx), ex = sx - fx * len - fy * w2 * 0.8 + (hz < 0.3 ? 5 : 0), ey = sy + len * (0.24 + (1 - hz) * 0.5) + hz * w2 * 0.7, mx = (sx + ex) / 2 - fy * w1 * 0.6, my = (sy + ey) / 2 + hz * w1 - 1; for (const [col, d, h] of [[Kt.dp, 0.8, 4.6], [Kt.md, 0, 4], [Kt.hi, -0.4, 1.4]]) { c.fillStyle = col; c.beginPath(); c.moveTo(sx, sy - 1.4 + d); c.quadraticCurveTo(mx, my - 1.6 + d, ex, ey + d); c.lineTo((ex + mx) / 2 * 0.3 + ex * 0.7 + (1 - hz) * h * 0.4, (ey + my) / 2 * 0.3 + ey * 0.7 + d + hz * h * 0.5 + 0.6); c.lineTo(ex + fx * 0.4 + (1 - hz) * h * 0.8, ey + d + hz * h * 0.9); c.quadraticCurveTo(mx + (1 - hz) * h, my + h * 0.8 + d, sx + (1 - hz) * h, sy + h * 0.7 + d); c.fill(); } };
     if (!back) { tail(1.6, 12, ramp('#e08a28')); tail(0, 16, GOLD); }
-    const ay = B1 - 21, sw = wk * 3.4;
-    if (!cine) limb(c, x + 7, ay, x + 9.6, ay + 5, x + 9 + (side ? fx : 0), ay + 10 - sw * 0.6, REDS, PSKIN, 4.6);
+    const ay = B1 - 21, sw = wk * 3.4, HANDS = A.gloves ? ramp('#8f9cb4') : PSKIN; // the Captain's Gauntlets show as steel hands
+    if (!cine) limb(c, x + 7, ay, x + 9.6, ay + 5, x + 9 + (side ? fx : 0), ay + 10 - sw * 0.6, REDS, HANDS, 4.6);
     put(c, spr('tunic' + back + !!A.coat, 36, 38, 18, 32, tunicArt(back, !!A.coat)), x, B1);
     if (!back) { const px = x + (fx >= 0 ? -7.4 : 7.4); solid(c, (q) => q.roundRect(px - 3.6, B1 - 14, 7.4, 8, 1.8), LEATH, px - 3.6, px + 3.8); solid(c, (q) => q.roundRect(px - 3.8, B1 - 14.4, 7.8, 4.4, 1.8), ramp('#b87c50'), px - 3.8, px + 4); circ(c, px, B1 - 10, 1, '#ffe08a'); }
-    if (cine) for (const s of [-1, 1]) limb(c, x + s * 6.6, ay, x + s * 9.6, B1 - 25, x + s * 9, B1 - 35, s < 0 ? RED : REDS, PSKIN, 4.8);
-    else if (atk) { const a = Math.atan2(fy, fx) + ((1 - P.t / 0.26) * 2 - 1) * 1.35 * P.swingDir, q = fx >= 0 ? 1 : -1; limb(c, x + q * 5, ay, x + q * 6 + Math.cos(a) * 3, ay + 4 + Math.sin(a) * 2, x + Math.cos(a) * 9.4, y - 12 + Math.sin(a) * 9.4, RED, PSKIN, 4.8); }
-    else limb(c, x - 7, ay, x - 9.6, ay + 5, x - 9 + (side ? fx : 0), ay + 10 + sw * 0.6, RED, PSKIN, 4.6);
+    if (cine) for (const s of [-1, 1]) limb(c, x + s * 6.6, ay, x + s * 9.6, B1 - 25, x + s * 9, B1 - 35, s < 0 ? RED : REDS, HANDS, 4.8);
+    else if (atk) { const a = Math.atan2(fy, fx) + ((1 - P.t / 0.26) * 2 - 1) * 1.35 * P.swingDir, q = fx >= 0 ? 1 : -1; limb(c, x + q * 5, ay, x + q * 6 + Math.cos(a) * 3, ay + 4 + Math.sin(a) * 2, x + Math.cos(a) * 9.4, y - 12 + Math.sin(a) * 9.4, RED, HANDS, 4.8); }
+    else limb(c, x - 7, ay, x - 9.6, ay + 5, x - 9 + (side ? fx : 0), ay + 10 + sw * 0.6, RED, HANDS, 4.6);
     solid(c, (q) => q.ellipse(x, B1 - 22.4, 7.4, 3.1, 0, 0, TAU), GOLD, x - 7.4, x + 7.4); curve(c, x - 5, B1 - 22.6, x, B1 - 20.6, x + 5, B1 - 22.6, GOLD.dk, 0.8); // scarf
     const hx = x + fx * 1.5, hy = B1 - 28;
     if (!back) {

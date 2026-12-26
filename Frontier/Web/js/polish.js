@@ -273,7 +273,7 @@ const Title = {
     const still = calmMotion.matches; if (!still) this.t += dt;
     const c = $('titleCv').getContext('2d'), { w, h, d, lay, pad } = this, t = this.t, u = h / 720;
     this.px += (this.tx - this.px) * Math.min(1, dt * 2.5);
-    const sway = still ? 0 : this.px + Math.sin(t * 0.13) * 0.35, put = (L, k) => c.drawImage(L, -pad + sway * pad * k, 0, w + pad * 2, h);
+    const sway = 0, put = (L, k) => c.drawImage(L, -pad + sway * pad * k, 0, w + pad * 2, h);
     c.setTransform(d, 0, 0, d, 0, 0); c.globalAlpha = 1; c.drawImage(lay.sky, 0, 0, w, h);
     for (const q of this.clouds) { const W2 = 300 * q.s, x = ((q.x + t * q.v0 * u) % (w + W2 + 60)) - W2 - 30; c.globalAlpha = q.s < 0.6 * u ? 0.75 : 0.95; c.drawImage(cloudSprite(q.v, VISTA.morning), x, q.y, W2, 130 * q.s); }
     c.globalAlpha = 1; put(lay.far, 0.18);

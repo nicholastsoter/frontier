@@ -273,7 +273,7 @@ function genWorld() {
   addProp('lever', 8.4, 107.8, { r: 6, act: 'Reset blocks', room: 'vault' });
   // Desert 2: the Scorpion Pit
   clearCircle(84.5, 106.5, 3.8);
-  addProp('chest', 84.5, 105.6, { r: 10, act: 'Open', guard: 'pit', reward: { key: 'desert', xp: 30, marks: 15 } });
+  addProp('chest', 84.5, 105.6, { r: 10, act: 'Open', guard: 'pit', reward: { echo: 1, xp: 30, marks: 35 } });
   guards('pit', [['skitter', 82, 104], ['skitter', 87, 108], ['skitter', 84, 109], ['tumble', 81, 107], ['tumble', 87, 104]]);
   // Desert 3: the Mirror Court. Turn the mirrors so the beam reaches the crystal.
   clearCircle(52.5, 105, 7.4);
@@ -344,6 +344,7 @@ function genWorld() {
   // Desert: the prospector, and sandy X marks only a shovel can open
   addProp('npc', 57.4, 87.4, { r: 9, who: 'marl', act: 'Talk' });
   [[104.5, 96.5, { marks: 25, xp: 10 }], [126.5, 98.5, { marks: 30, xp: 10 }], [120.5, 108.5, { echo: 1, marks: 15, xp: 15 }], [70.5, 80.5, { marks: 20, xp: 10 }]].forEach(([x, y, r]) => { clearCircle(x, y, 1.6); addProp('dig', x, y, { act: 'Dig', reward: r }); });
+  MAP_DIGS.forEach((d, n) => { clearCircle(d.at[0], d.at[1], 1.6); addProp('dig', d.at[0], d.at[1], { act: 'Dig', map: n + 1, reward: d.reward }); }); // Marl's map
   // Mountains: icicles over the Mountain Stone. Shoot one down on the White Alpha to stun it.
   [[114.5, 37.2], [122.5, 37.2], [114.5, 44.4], [122.5, 44.4]].forEach(([x, y]) => addProp('icicle', x, y, { r: 9 }));
   // arrow reeds only grow in the snow

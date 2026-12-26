@@ -65,6 +65,7 @@ function todoList() {
   if (S.tools.hook) [['thorn', '47,48'], ['oak', '11,22'], ['mire', '85,40']].forEach(([id, k]) => { if (!S.cut[k]) add('Cut the thorn wall at the ' + landmark(id).name, 'Swing at the thorns with your Thorn Cutter', at(id)); });
   if (f.askedBog && !S.up.bog) add(f.ore ? 'Bring the bog iron and 4 marsh reeds to Garrick' : "Fetch the bog iron from Ironjaw's Island for Garrick", f.ore ? 'He will forge a Bogsteel Blade in Reedhaven' : 'Optional. Swim out north-east of Reedhaven. Old Ironjaw is lying on it', f.ore ? [110 * TILE, 75.2 * TILE] : [126.5 * TILE, 67.5 * TILE]);
   if (f.bridgeFixed && !S.tools.shovel) add(f.metMarl ? 'Clear the Scorpion Pit for Marl' : 'Talk to Marl the prospector at the Palm Oasis', 'He has a shovel, and the desert is full of buried things', [57.4 * TILE, 87.4 * TILE]);
+  if (f.marlMap && (f.mapStep || 0) < MAP_DIGS.length) { const d = MAP_DIGS[f.mapStep || 0]; add("Follow Marl's map", d.clue, [d.at[0] * TILE, d.at[1] * TILE]); }
   if (!f.snapjawDead) add('Defeat Old Snapjaw', 'A huge snapper under the Sunken Bell, in the south-east Marsh', at('bell'));
   CAVES.forEach((cv) => { const ch = W.props.find((p) => p.kind === 'chest' && p.reward === cv.chest); if (S.found[cv.id] && ch && !S.opened[ch.id]) add('Explore ' + cv.name, cv.boss ? 'A cave with something big in it, and a chest worth the fight' : 'A cave with a chest at the back', [cv.mouth[0] * TILE, cv.mouth[1] * TILE]); });
   if (!S.chal.meadow) add('Beat the Meadow Arena', 'Blow the horn in the stone ring north-east of camp, off the marsh road', at('den'));
@@ -214,6 +215,8 @@ function talk(who) {
     return say(v.name, [line]);
   }
   if (who === 'marl') {
+    if (S.tools.shovel && !f.marlMap) return say('Marl the Prospector', ['One more thing. I found this map years ago, in a dead explorer\'s pack. Three marks, and I only ever worked out the first.', 'They say he buried his kit before the desert took him. Good armor, if the story is true. You have the shovel now. It is yours to find.', MAP_DIGS[0].clue], () => { f.marlMap = 1; f.mapStep = 0; itemGet("Marl's map", 'Three marks across the desert. Dig them up in order.', 'compass'); saveState(); });
+    if (S.tools.shovel && (f.mapStep || 0) < MAP_DIGS.length) return say('Marl the Prospector', ['Still chasing that map? Here is what it says next.', MAP_DIGS[f.mapStep || 0].clue]);
     if (S.tools.shovel) return say('Marl the Prospector', ['Dig wherever you see a sandy X. And there is a big hollow mound out in the Far Dunes, east through the gap in the cliffs. I never dared open it.']);
     const pit = W.props.find((q) => q.guard === 'pit');
     if (S.opened[pit.id]) return say('Marl the Prospector', ['You cleared the Scorpion Pit? Then you have earned this. It has dug up half this desert.'], () => { S.tools.shovel = 1; gainXP(25, P.x, P.y); itemGet('Shovel', TOOLS.shovel.desc, 'shovel'); saveState(); });
@@ -254,7 +257,7 @@ function canInteract(p) {
   if (p.kind === 'glyph') return !S.opened[p.id] && p.vis > 0.5;
   if (p.kind === 'lever') return !S.flags[W.rooms[p.room].flag];
   if (p.kind === 'mirror') return !S.flags.mirrorSolved;
-  if (p.kind === 'dig') return !S.opened[p.id];
+  if (p.kind === 'dig') return !S.opened[p.id] && mapDigOn(p);
   if (p.kind === 'pillar') return p.set === 4 ? !S.flags.bellSolved : p.set === 3 ? !S.flags.mountSolved : p.set === 2 ? !S.flags.desertSolved : !S.flags.stoneSolved;
   if (p.kind === 'horn') return !Chal;
   return true;
@@ -295,6 +298,7 @@ function interact() {
     case 'horn': return startChallenge(p.arena);
     case 'dig':
       if (!S.tools.shovel) { sfx('deny'); return say('Sandy X', ['Something is buried here, too deep to scrape out by hand. Marl the prospector at the Palm Oasis has a shovel.']); }
+      if (p.map) return mapDig(p);
       S.opened[p.id] = 1; sfx('open'); burst(p.x, p.y, '#d6b25f', 18, 110); toast('You dig up a buried box.'); giveReward(p.reward, p.x, p.y); saveState();
       return;
     case 'cave': case 'exit': {
@@ -333,6 +337,16 @@ function interact() {
       return;
     case 'spyglass': return overlookScene();
   }
+}
+/** Marl's map: a mark only shows once the one before it has been dug up. */
+function mapDigOn(p) { return !p.map || (S.flags.marlMap && (S.flags.mapStep || 0) === p.map - 1); }
+function mapDig(p) {
+  const d = MAP_DIGS[p.map - 1], last = p.map === MAP_DIGS.length, f = S.flags;
+  S.opened[p.id] = 1; f.mapStep = p.map; sfx('open'); shake(3); burst(p.x, p.y, '#d6b25f', 22, 120);
+  const r = last && S.armor.boots ? { marks: 60, xp: 40 } : p.reward; // an old save may already wear the greaves from the tomb
+  if (last) { toast("You dig up the lost explorer's kit."); giveReward(r, p.x, p.y); after(2.6, () => banner("Marl's map is finished", 'The last of the buried kit is yours')); }
+  else { toast('You dig up a buried box.'); giveReward(r, p.x, p.y); after(0.6, () => say(d.found[0], [d.found[1]], () => banner("Marl's map", MAP_DIGS[p.map].clue))); }
+  saveState();
 }
 function giveReward(r, x, y) {
   const got = [];

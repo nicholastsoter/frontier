@@ -300,14 +300,16 @@ function openJournal(tab) {
     if (S.tools.whistle) h += '<div class="row">' + ico('icon:whistle') + '<div><div class="t">Reed Whistle</div><div class="s">' + TOOLS.whistle.desc + '</div></div><button class="pbtn primary" data-use="whistle">Blow</button></div>';
     h += '<h3>Explorer</h3><div class="kit stats"><div><b>' + p.lvl + '</b><span>Level</span></div><div><b>' + p.maxHp + '</b><span>Hearts</span></div><div><b>' + p.maxSt + '</b><span>Stamina</span></div><div><b>' + p.atk + '</b><span>Attack</span></div></div>';
     h += '<h3>Supplies</h3>' + invChips();
-    const arm = Object.keys(S.armor);
-    h += '<h3>Armor</h3>' + (arm.length ? arm.map((k) => '<div class="row">' + ico('icon:armor') + '<div><div class="t">' + ARMOR[k].name + '</div><div class="s">' + ARMOR[k].desc + '</div></div></div>').join('') : '<p>None yet. Mini-bosses deep in caves guard armor.</p>');
+    const arm = Object.keys(S.armor), allArm = ['helm', 'coat', 'gloves', 'boots'].filter((k) => ARMOR[k]);
+    h += '<h3>Armor <span class="tag' + (arm.length === allArm.length ? ' full' : '') + '">' + arm.length + ' of ' + allArm.length + '</span></h3><div class="armorview"><canvas id="armorCv" width="240" height="300" aria-label="Your explorer wearing the armor found so far"></canvas><div class="armorlist">' +
+      allArm.map((k) => '<div class="arow' + (S.armor[k] ? ' on' : '') + '"><i>' + (S.armor[k] ? '&#10003;' : '') + '</i><div><div class="t">' + (S.armor[k] ? ARMOR[k].name : { helm: 'Helm', coat: 'Coat', gloves: 'Gloves', boots: 'Boots' }[k] + ': not found') + '</div><div class="s">' + (S.armor[k] ? 'Worn. Half a heart less from every hit.' : ARMOR_HINT[k]) + '</div></div></div>').join('') + '</div></div>';
     h += '<h3>Keystones</h3><div class="chips">' + Object.keys(SEALS).map((id) => '<span class="chip">' + SEALS[id].stone.replace('the ', '') + ' <b>' + Math.min(SEALS[id].need, S.keys[id] || 0) + ' / ' + SEALS[id].need + '</b></span>').join('') + '</div>';
     const tools = Object.keys(TOOLS).filter((k) => S.tools[k] && k !== 'lantern' && k !== 'whistle' && k !== 'bow');
     h += '<h3>Other gear</h3>' + (tools.length ? tools.map((k) => '<div class="row">' + toolIcon(k) + '<div><div class="t">' + TOOLS[k].name + '</div><div class="s">' + TOOLS[k].desc + '</div></div></div>').join('') : '<p>Nothing else yet.</p>');
     if (S.rested > 0) h += '<p>Well rested: bonus xp on your next ' + S.rested + ' xp.</p>';
   }
   openPanel('journal', h);
+  if ($('armorCv')) armorView($('armorCv'));
   if (t === 'map') { drawMap($('mapCanvas')); setMapZoom($('mapCanvas').width === MAP_W * MAP_PX ? Panel.near !== false : null); }
   if (t === 'guide') document.querySelectorAll('canvas[data-beast]').forEach((cv) => {
     const k = cv.dataset.beast, d = CREATURES[k], kd = d.look || k, c = cv.getContext('2d'), sc = d.boss ? 38 / d.r : 2.6;
@@ -544,4 +546,15 @@ function readInput() {
   if (uiBusy() || Game.cine || Game.dead > 0 || Saga.lock) { x = 0; y = 0; }
   Input.mx = x; Input.my = y;
   if ((k.KeyJ || k.Space || k.touch_attack) && P.atkCd <= 0 && P.state === 'move' && !uiBusy()) Input.press('attack'); // hold to keep swinging
+}
+
+/** The explorer as he stands now, drawn large in the pack, wearing whatever armor has been found. */
+function armorView(cv) {
+  const c = cv.getContext('2d'), w = cv.width, h = cv.height, z = 5.2;
+  c.clearRect(0, 0, w, h);
+  const g = c.createRadialGradient(w / 2, h * 0.5, 10, w / 2, h * 0.5, w * 0.7); g.addColorStop(0, 'rgba(255,233,160,.22)'); g.addColorStop(1, 'rgba(255,233,160,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+  c.fillStyle = 'rgba(12,12,50,.35)'; c.beginPath(); c.ellipse(w / 2, h - 34, 62, 13, 0, 0, Math.PI * 2); c.fill();
+  const keep = [P.x, P.y, P.fx, P.fy, P.state, P.moving, P.inv, P.power, P.lantern, P.swim, P.walk];
+  c.save(); c.translate(w / 2, h - 38); c.scale(z, z); P.x = P.y = 0; P.fx = 0; P.fy = 1; P.state = 'move'; P.moving = false; P.inv = P.power = 0; P.lantern = false; P.swim = false; P.walk = 0;
+  try { drawPlayer(c); } finally { [P.x, P.y, P.fx, P.fy, P.state, P.moving, P.inv, P.power, P.lantern, P.swim, P.walk] = keep; c.restore(); }
 }

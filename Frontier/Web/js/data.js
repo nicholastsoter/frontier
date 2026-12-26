@@ -292,7 +292,7 @@ const LEVEL_CHOICES = [
 const SOKO_ROWS = ['#......', '.....B#', '.....BS', '.SB.#..', '..#....', 'S......', '.....##'];
 // Checked by a solver: no cell on the ice is a trap, the chest stone is 9 slides in, and from that stone it is 2 slides back out (west, then south).
 const ICE_ROWS = ['..##...#.', '#........', '....#....', '....#.#..', '#..#...##', '...#....G', '.........', '.#.....#.'];
-const SEALS = { forest: { need: 2, stone: 'the Humming Stone', where: 'Search the Hedge Maze and the Moth Nest in the forest' }, desert: { need: 3, stone: 'the Desert Stone', where: 'Search the Buried Vault, the Scorpion Pit and the Mirror Court' }, mount: { need: 3, stone: 'the Mountain Stone', where: 'Search the Frozen Pond, the Wolf Den and the Bell Terrace' } };
+const SEALS = { forest: { need: 2, stone: 'the Humming Stone', where: 'Search the Hedge Maze and the Moth Nest in the forest' }, desert: { need: 3, stone: 'the Desert Stone', where: 'Search the Buried Vault, the Mirror Court and the Sunken Tomb under the Glass Sea' }, mount: { need: 3, stone: 'the Mountain Stone', where: 'Search the Frozen Pond, the Wolf Den and the Bell Terrace' } };
 // Mirror Court: a beam enters from the west on row `emit`. M mirror, T crystal, # pillar. Exactly one of 128 mirror settings works.
 const MIRROR = { rows: ['#......', '....MM.', '....T..', 'M.M....', '..M..M.', 'M......', '#...#..'], emit: 5 };
 // Bell Terrace: left to right as they stand, with the place each holds in the one true order
@@ -314,16 +314,24 @@ const lair = (a, b) => ['#################', '#######.C.#######', '#####.......#
 CAVES.push(
   { id: 'cave3', name: 'Reed Burrow', mouth: [66.5, 57.5], at: [56, 120], chest: { marks: 35, reed: 3, xp: 30 }, rows: [
     '###############', '#.....#.......#', '#..s..#...m...#', '#.....#.......#', '#.....##.###..#', '#.........#..C#', '###.###...#...#', '#.....#...s...#', '#..E..#.......#', '#.....#########', '###############'] },
-  { id: 'cave4', name: 'Sunken Tomb', mouth: [114.5, 104.5], at: [78, 120], buried: true, boss: 'mimicking', chest: { armor: 'boots', marks: 40, xp: 40 }, rows: lair('c', 'm') },
+  { id: 'cave4', name: 'Sunken Tomb', mouth: [114.5, 104.5], at: [78, 120], buried: true, boss: 'mimicking', chest: { key: 'desert', marks: 40, xp: 40 }, rows: lair('c', 'm') },
   { id: 'cave5', name: "Hunter's Rest", mouth: [114.5, 26.5], at: [102, 120], boss: 'batqueen', chest: { tool: 'bow', arrows: 12, xp: 40 }, rows: lair('b', 'c') },
   { id: 'cave6', name: 'Slime Den', mouth: [124.5, 82.5], at: [6, 140], boss: 'slimemom', chest: { armor: 'helm', marks: 40, xp: 40 }, rows: lair('s', 'b') },
 );
 // Armor pieces, won from mini-bosses. Each takes half a heart off every hit.
 const ARMOR = {
   coat: { name: 'Stoneshell Coat', desc: 'Armor from the Crab King. Every hit hurts half a heart less.' },
-  boots: { name: 'Tomb Greaves', desc: 'Armor from the Sunken Tomb. Every hit hurts half a heart less.' },
+  boots: { name: "Wayfarer's Greaves", desc: "Armor from a lost explorer's buried kit. Every hit hurts half a heart less." },
   helm: { name: 'Bogiron Helm', desc: 'Armor from the Slime Den. Every hit hurts half a heart less.' },
 };
+// Where each piece of armor is found, shown beside the explorer in the pack until you have it.
+const ARMOR_HINT = { helm: 'Guarded in the Slime Den, in the Deep Swamp.', coat: 'Guarded in Crab Hollow, a cave in the forest.', gloves: 'Guarded in the Coral Crypt, on the Drowned Coast.', boots: "Buried somewhere in the desert. Marl the prospector has an old map." };
+// Marl's map: three marks across the desert, dug up in order. The last one holds the armor.
+const MAP_DIGS = [
+  { at: [64.5, 87.5], near: 'oasis', clue: 'First mark: at the Palm Oasis, a few steps east of Marl.', found: ['A brass compass', 'The needle still swings. Scratched on the back: "Next, under the ribs of the ship in the Glass Sea."'], reward: { marks: 25, xp: 15 } },
+  { at: [118.5, 98.6], near: 'glass', clue: 'Second mark: under the ribs of the wrecked ship in the Glass Sea, far to the east.', found: ["An explorer's journal", 'The last page reads: "I buried the rest of my kit by the west wall of the Buried Ruin."'], reward: { marks: 30, xp: 20 } },
+  { at: [17.5, 90.5], near: 'ruin', clue: 'Third mark: by the Buried Ruin, in the far west of the desert.', reward: { armor: 'boots', xp: 40 } },
+];
 // Trading post. Prices in coins.
 const SHOP_SELL = { sunpetal: 2, resin: 3, reed: 3 };
 const SHOP_BUY = [
