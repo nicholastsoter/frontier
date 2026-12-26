@@ -707,7 +707,7 @@ function updateSystems(dt) {
   for (const l of LANDMARKS) {
     if (S.found[l.id] || dist(P.x, P.y, l.x * TILE, l.y * TILE) > l.r * TILE) continue;
     S.found[l.id] = 1;
-    if (l.id !== 'camp') { banner(l.name, l.sub); sfx('discover'); gainXP(15, P.x, P.y); }
+    if (l.id !== 'camp') { banner(l.name, l.id === 'bridge' && S.flags.bridgeFixed ? 'The new bridge crosses the canyon to the desert' : l.sub); sfx('discover'); gainXP(15, P.x, P.y); }
     saveState();
   }
   const b = biomeAtPx(P.x, P.y);

@@ -65,6 +65,12 @@ function veilPiece(r, cx, cy, budget) {
   if (q && had === undefined) { let n = 0; for (const v of Veil.chunks.values()) if (v) n++; if (n > 48) for (const [k, v] of Veil.chunks) if (v) { Veil.chunks.delete(k); break; } }
   return q;
 }
+const VEIL_MIST = { mount: '#b7cde8', home: '#a9c4cf', ridge: '#c3d1e6', swamp: '#93b0b4', desert: '#c9b7a6', coast: '#b4cfdf' };
+/** After a door or a load nothing is painted yet: mist covers what is missing for a moment, so the game never freezes. */
+function veilWait(c, r, cx, cy) {
+  c.fillStyle = VEIL_MIST[r];
+  for (let y = cy * CH; y < (cy + 1) * CH; y++) for (let x = cx * CH; x < (cx + 1) * CH; x++) if (bdIn(r, x, y)) c.fillRect(x * TILE - 0.3, y * TILE - 0.3, TILE + 0.6, TILE + 0.6);
+}
 const veilChunk = (r, cx, cy) => { const q = veilPiece(r, cx, cy, 0); return q && q.cv; };
 /** Paints what is about to come into view a few milliseconds at a time, so walking never stutters. */
 const VEIL_WAYS = [[97, 65.5], [31, 71.5], [42, 8], [135.5, 77.5], [95.5, 3.5], [95.5, 101]]; // where one world is left for the next
@@ -84,11 +90,13 @@ function veilAhead(x0, y0, x1, y1) {
 }
 /** Drawn over the ground and under everything that stands on it. */
 function drawVeil(c, x0, y0, x1, y1) {
-  const cs = CH * TILE, layer = (r, a) => {
+  const t0 = performance.now(), cs = CH * TILE, layer = (r, a) => {
     if (!r || a <= 0) return;
     c.globalAlpha = a;
     for (let gy = Math.floor(y0 / cs); gy <= Math.floor(y1 / cs); gy++) for (let gx = Math.floor(x0 / cs); gx <= Math.floor(x1 / cs); gx++) {
-      const cv = veilChunk(r, gx, gy); if (cv) c.drawImage(cv, gx * cs, gy * cs, cs + 0.3, cs + 0.3);
+      const q0 = Veil.chunks.get(r + gx + ',' + gy), left = 12 - (performance.now() - t0);
+      const q = q0 === null || (q0 && q0.done) || left > 0 ? veilPiece(r, gx, gy, left) : q0;
+      if (q && q.done) c.drawImage(q.cv, gx * cs, gy * cs, cs + 0.3, cs + 0.3); else if (q !== null) veilWait(c, r, gx, gy);
     }
     c.globalAlpha = 1;
     if (Perf.quality >= 0.7) bdDrift(c, r, x0, y0, x1, y1, a);

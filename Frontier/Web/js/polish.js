@@ -292,11 +292,12 @@ const Title = {
     for (const m of this.motes) { const x = (m.x + t * 9 * m.s) % (w + 20) - 10, y = m.y + Math.sin(t * 0.7 + m.f) * 14 * u; c.globalAlpha = 0.35 + 0.35 * Math.sin(t * 1.7 + m.f); circ(c, x, y, m.s * u + 0.3, '#fff3bd'); }
     c.globalAlpha = 1;
   },
-  camp(c, w, h, u, ox, t) { // the explorer beside the fire, looking out over the frontier
+  camp(c, w, h, u, ox, t) {
+    const TENT_CLIP = 31.5; // the explorer beside the fire, looking out over the frontier
     const m = Math.min(w, h * 1.1), mid = w * 0.5 + ox + this.pad, s = 1.9 * u;
-    const [tx, ty] = [mid + m * 0.2, this.feet - h * 0.031]; c.save(); c.translate(tx, ty); c.scale(s, s); drawProp(c, { kind: 'tent', x: 0, y: 0, hue: 1 }); c.restore();
-    const [fx, fy] = [mid + m * 0.09, this.feet - h * 0.012]; c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(fx, fy, 0, fx, fy, 90 * u), fl = 0.2 + Math.sin(t * 9) * 0.02 + Math.sin(t * 14.3) * 0.015; g.addColorStop(0, 'rgba(255,170,70,' + fl + ')'); g.addColorStop(1, 'rgba(255,170,70,0)'); c.fillStyle = g; c.fillRect(fx - 90 * u, fy - 90 * u, 180 * u, 180 * u); c.restore();
-    c.save(); c.translate(fx, fy); c.scale(s * 0.8, s * 0.8); drawProp(c, { kind: 'campfire', x: 0, y: 0 }); c.restore();
+    const far = 1; // no tent: only the explorer and his fire
+    const [fx, fy] = [mid + m * 0.19, this.feet - h * 0.004]; c.save(); c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(fx, fy, 0, fx, fy, 90 * u), fl = 0.2 + Math.sin(t * 9) * 0.02 + Math.sin(t * 14.3) * 0.015; g.addColorStop(0, 'rgba(255,170,70,' + fl + ')'); g.addColorStop(1, 'rgba(255,170,70,0)'); c.fillStyle = g; c.fillRect(fx - 90 * u, fy - 90 * u, 180 * u, 180 * u); c.restore();
+    c.save(); c.translate(fx, fy); c.scale(s * 0.8 * far, s * 0.8 * far); drawProp(c, { kind: 'campfire', x: 0, y: 0 }); c.restore();
     for (let i = 0; i < 7; i++) { const k = ((t * 0.16 + i / 7) % 1); c.globalAlpha = 0.24 * Math.sin(k * Math.PI); circ(c, fx + Math.sin(k * 5 + i) * 7 * u + k * 34 * u, fy - 24 * u - k * 120 * u, (4 + k * 12) * u, '#f2f0ff'); } c.globalAlpha = 1;
     const px = mid - m * 0.055, py = this.feet, keep = [P.x, P.y, P.fx, P.fy, P.state, P.moving, P.inv, P.power, P.lantern, P.swim];
     c.save(); c.globalAlpha = 0.38; ell(c, px + 17 * u, py + 5 * u, 24 * u, 6 * u, '#10234a', 0.2); c.globalAlpha = 1; c.translate(px, py); c.scale(s * 1.1, s * 1.1); P.x = P.y = 0; P.fx = 0; P.fy = -1; P.state = 'move'; P.moving = false; P.inv = P.power = 0; P.lantern = false; P.swim = false;
@@ -327,7 +328,7 @@ let fx = [], ftexts = [];
 floatText = function (str, x, y, color = '#fff') {
   const kind = /^\d+(\.\d+)?$/.test(str) ? 'dmg' : /xp$/.test(str) ? 'xp' : 'word';
   if (kind === 'xp') { const old = ftexts.find((f) => f.kind === 'xp' && f.t < 0.5 && dist(f.x, f.y, x, y) < 90); if (old) { old.n += parseInt(str.slice(1), 10) || 0; old.str = '+' + old.n + ' xp'; old.t = 0.02; return; } }
-  ftexts.push({ str: String(str), x, y, t: kind === 'xp' ? -0.22 : 0, color, kind, big: kind === 'dmg' && P.power > 0, n: parseInt(String(str).replace('+', ''), 10) || 0, vx: kind === 'dmg' ? rand(-16, 16) : 0 });
+  ftexts.push({ str: String(str), x, y, t: kind === 'xp' ? -0.22 : 0, color, kind, big: kind === 'dmg' && P.power > 0, n: parseInt(String(str).replace('+', ''), 10) || 0, vx: kind === 'dmg' ? rand(-16, 16) : 0, life: kind === 'dmg' ? 0.8 : kind === 'word' && /\s/.test(String(str)) && String(str).length > 9 ? 2.6 : 1.1 }); // a spoken line stays up long enough to read
   if (ftexts.length > 40) ftexts.shift();
 };
 function star(c, x, y, r, col) { c.fillStyle = col; c.beginPath(); c.moveTo(x, y - r); c.quadraticCurveTo(x, y, x + r, y); c.quadraticCurveTo(x, y, x, y + r); c.quadraticCurveTo(x, y, x - r, y); c.quadraticCurveTo(x, y, x, y - r); c.fill(); }
@@ -344,7 +345,7 @@ function drawFx(c) {
   c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
   for (const f of ftexts) {
     if (f.t < 0) continue; // experience follows the blow instead of covering the number
-    const pop = f.t < 0.14 ? 1.65 - easeOut(f.t / 0.14) * 0.65 : 1, size = f.kind === 'dmg' ? (f.big ? 20 : 15) : f.kind === 'xp' ? 11 : 13, life = f.kind === 'dmg' ? 0.8 : 1.1;
+    const pop = f.t < 0.14 ? 1.65 - easeOut(f.t / 0.14) * 0.65 : 1, size = f.kind === 'dmg' ? (f.big ? 20 : 15) : f.kind === 'xp' ? 11 : 13, life = f.life;
     const y = f.kind === 'dmg' ? f.y - 30 * Math.sin(Math.min(1, f.t / 0.62) * Math.PI * 0.62) : f.y - easeOut(Math.min(1, f.t / life)) * 24;
     c.save(); c.translate(f.x + f.vx * f.t, y); c.scale(pop, pop); c.globalAlpha = clamp((life - f.t) * 5, 0, 1); c.font = '700 ' + size + 'px Fredoka,ui-rounded,system-ui,sans-serif';
     c.strokeStyle = INK; c.lineWidth = size * 0.32; c.strokeText(f.str, 0, 0); c.fillStyle = f.big ? '#ffb02e' : f.kind === 'dmg' ? '#fff' : f.color; c.fillText(f.str, 0, 0); c.restore();
@@ -400,7 +401,7 @@ function dust(x, y, k) {
 { const base = updateFx; updateFx = function (dt) {
   base(dt); if (Game.mode !== 'play') return;
   for (const f of fx) f.t += dt; fx = fx.filter((f) => f.t < f.life);
-  for (const f of ftexts) f.t += dt; ftexts = ftexts.filter((f) => f.t < (f.kind === 'dmg' ? 0.8 : 1.1));
+  for (const f of ftexts) f.t += dt; ftexts = ftexts.filter((f) => f.t < f.life);
   if (!Game.cine && Game.dead <= 0) footsteps();
 }; }
 { const base = damageCreature; damageCreature = function (c, dmg, dx, dy) {

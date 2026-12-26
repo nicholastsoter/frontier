@@ -311,24 +311,50 @@ Object.assign(SAGA_PROP, {
     line(c, x, y - 27, x + 4, y - 33, '#3a2a2a', 2); if (lit) { circ(c, x + 4, y - 34, 4 + Math.sin(t * 40) * 1.5, '#ffe27a'); circ(c, x, y - 16, 84 * (1 - p.fuse / 2), 'rgba(255,93,108,.12)'); }
   },
 });
+// A stairwell is built of stone: its kerb and back wall stop you, and the only way onto the steps is from the south.
+{ const rb0 = resolveBody; resolveBody = function (e, r, fly) {
+  let hit = rb0(e, r, fly); if (fly || !W.props) return hit;
+  for (const L of LABS) { const m = L.mouth; if (!m || !(S && S.flags[L.id])) continue; const x = m[0] * TILE, cy = m[1] * TILE - 6; if (Math.abs(e.x - x) > 60 || Math.abs(e.y - cy) > 60) continue;
+    for (const q of [[x - 31, cy - 24, x - 22, cy + 19], [x + 22, cy - 24, x + 31, cy + 19], [x - 31, cy - 24, x + 31, cy - 2]]) {
+      const px = clamp(e.x, q[0], q[2]), py = clamp(e.y, q[1], q[3]), dx = e.x - px, dy = e.y - py, d2 = dx * dx + dy * dy; if (d2 >= r * r) continue; hit = true;
+      if (d2 > 0.0001) { const d = Math.sqrt(d2); e.x += (dx / d) * (r - d); e.y += (dy / d) * (r - d); }
+      else { const l = e.x - q[0], rr = q[2] - e.x, t = e.y - q[1], b = q[3] - e.y, k = Math.min(l, rr, t, b); if (k === l) e.x = q[0] - r; else if (k === rr) e.x = q[2] + r; else if (k === t) e.y = q[1] - r; else e.y = q[3] + r; }
+    } }
+  return hit; }; }
 { const z0 = SAGA_PROP.zdoor; SAGA_PROP.zdoor = (c, p, x, y, t) => {
   if (p.lab === undefined || p.look === 'path') return z0(c, p, x, y, t);
   if (p.hid && !(S && S.flags[p.need])) return;
-  if (p.look === 'mouth') { // a pit broken open in the ground: cracked rim, a lit far wall, steps going down into the dark
-    const cy = y - 6;
-    for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3; line(c, x + Math.cos(a) * 34, cy + Math.sin(a) * 20, x + Math.cos(a) * (46 + (i % 3) * 6), cy + Math.sin(a) * (27 + (i % 2) * 5), 'rgba(30,36,48,.45)', 1.6); }
-    ell(c, x, cy + 3, 39, 23, 'rgba(20,26,36,.35)'); ell(c, x, cy, 37, 22, '#566278'); ell(c, x, cy - 1.5, 35, 20, '#8c9ab2');
-    for (let i = 0; i < 9; i++) { const a = i * TAU / 9 + 0.2; circ(c, x + Math.cos(a) * 34, cy - 1 + Math.sin(a) * 19.5, 3.2 + (i % 3), i % 2 ? '#a3b0c6' : '#6f7c94'); }
-    c.save(); c.beginPath(); c.ellipse(x, cy, 29, 16, 0, 0, TAU); c.clip();
-    const g2 = c.createLinearGradient(0, cy - 16, 0, cy + 16); g2.addColorStop(0, '#5a6680'); g2.addColorStop(0.3, '#39425a'); g2.addColorStop(0.62, '#141a28'); g2.addColorStop(1, '#03050a');
-    c.fillStyle = g2; c.fillRect(x - 30, cy - 17, 60, 34);
-    for (let i = -3; i <= 3; i++) line(c, x + i * 8, cy - 16, x + i * 7, cy - 4 + Math.abs(i), 'rgba(10,14,22,.45)', 1.2); // the far wall, in courses of stone
-    ell(c, x, cy + 9, 27, 12, 'rgba(2,3,6,.92)');
-    for (let i = 0; i < 4; i++) { const w = 22 - i * 4, sy = cy - 3 + i * 4.2; c.fillStyle = 'rgba(' + (150 - i * 34) + ',' + (162 - i * 36) + ',' + (186 - i * 40) + ',' + (0.95 - i * 0.2) + ')'; c.fillRect(x - w / 2 - 6 + i * 3, sy, w, 2.6); c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(x - w / 2 - 6 + i * 3, sy + 2.6, w, 1.6); }
-    c.restore();
-    c.strokeStyle = 'rgba(8,10,16,.55)'; c.lineWidth = 2; c.beginPath(); c.ellipse(x, cy, 29, 16, 0, Math.PI, TAU); c.stroke(); // the near lip throws a shadow in
-    c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(x, cy, 29.5, 16.5, 0, 0.15, Math.PI - 0.15); c.stroke();
-    circ(c, x, cy + 2, 16 + Math.sin(t * 2) * 3, 'rgba(185,140,255,.10)'); return; }
+  if (p.look === 'mouth') { // a stairwell built into the ground: a kerb of fitted blocks, and stone steps going down north into the dark
+    const cy = y - 6, R = lvPal(Math.floor(x / TILE), Math.floor(y / TILE)), ink = (a) => 'rgba(' + R.ink + ',' + a + ')';
+    const X0 = x - 31, X1 = x + 31, Y0 = cy - 24, Y1 = cy + 19, ix0 = x - 22, ix1 = x + 22, iy0 = cy - 16, iy1 = cy + 13;
+    c.fillStyle = ink(0.28); c.beginPath(); c.ellipse(x + 8, Y1 + 5, 36, 7, 0, 0, TAU); c.fill(); c.fillRect(X1, Y0 + 6, 7, Y1 - Y0); // the kerb's own shadow, down and to the right
+    c.fillStyle = R.deep; c.fillRect(X0, Y1, X1 - X0, 6); c.fillStyle = R.dark; c.fillRect(X0, Y1, X1 - X0, 4.2); // the kerb's front face
+    for (let k = 0; k < 5; k++) { c.fillStyle = ink(0.4); c.fillRect(X0 + 6 + k * 13 + (k % 2) * 2, Y1, 1, 4.2); }
+    c.fillStyle = R.top; c.fillRect(X0, Y0, X1 - X0, Y1 - Y0); // the kerb's top
+    c.fillStyle = R.hi; c.fillRect(X0, Y0, X1 - X0, 1.8); c.fillRect(X0, Y0, 1.8, Y1 - Y0); c.fillStyle = R.mid; c.fillRect(X1 - 2, Y0, 2, Y1 - Y0); c.fillRect(X0, Y1 - 1.5, X1 - X0, 1.5);
+    c.fillStyle = ink(0.42); // joints between the kerb blocks
+    for (let k = 1; k < 5; k++) { c.fillRect(X0 + k * 12.4 + (k % 2), Y0, 1, 8); }
+    for (let k = 1; k < 4; k++) { c.fillRect(X0, Y0 + 8 + k * 9, 9, 1); c.fillRect(X1 - 9, Y0 + 4 + k * 9.5, 9, 1); }
+    c.fillRect(X0 + 9, Y1 - 6, 1, 6); c.fillRect(X1 - 10, Y1 - 6, 1, 6);
+    c.fillStyle = 'rgba(255,255,255,.22)'; c.fillRect(X0 + 14, Y0 + 3, 7, 1.2); c.fillRect(X1 - 7, Y0 + 18, 4, 1.2); c.fillRect(X0 + 3, Y0 + 26, 3, 1.2);
+    c.fillStyle = ink(0.3); c.fillRect(X0 + 40, Y0 + 2.5, 3, 2); c.fillRect(X0 + 3, Y1 - 12, 2.5, 2); // chips
+    // the well
+    c.fillStyle = '#05060c'; c.fillRect(ix0, iy0, ix1 - ix0, iy1 - iy0);
+    const n = 6, sh = (iy1 - iy0 - 5) / n, mix = (a, b, k) => Math.round(a + (b - a) * k), hx = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)], A = hx(R.top), D = [10, 11, 22];
+    for (let k = 0; k < n; k++) { // steps: the nearest (south) in daylight, each one lower and darker
+      const q = Math.pow(k / (n - 1), 0.8), sy = iy1 - (k + 1) * sh, inset = k * 1.5, col = 'rgb(' + mix(A[0], D[0], q) + ',' + mix(A[1], D[1], q) + ',' + mix(A[2], D[2], q) + ')';
+      c.fillStyle = col; c.fillRect(ix0 + inset, sy, ix1 - ix0 - inset * 2, sh);
+      c.fillStyle = 'rgba(255,255,255,' + (0.3 * (1 - q)) + ')'; c.fillRect(ix0 + inset, sy + sh - 1.2, ix1 - ix0 - inset * 2, 1.2); // worn nosing
+      c.fillStyle = 'rgba(4,5,12,.55)'; c.fillRect(ix0 + inset, sy, ix1 - ix0 - inset * 2, 1.1);
+      c.fillStyle = 'rgba(4,5,12,' + (0.25 + q * 0.3) + ')'; c.fillRect(ix0 + inset + 9 + (k % 2) * 8, sy + 1, 0.9, sh - 2); c.fillRect(ix1 - inset - 13 - (k % 2) * 6, sy + 1, 0.9, sh - 2);
+    }
+    c.fillStyle = ink(0.5); c.beginPath(); c.moveTo(ix0, iy0); c.lineTo(ix0 + 12, iy0); c.lineTo(ix0, iy1); c.fill(); // the west wall's shadow across the steps
+    const g2 = c.createLinearGradient(0, iy0, 0, iy0 + 13); g2.addColorStop(0, 'rgba(3,4,10,.95)'); g2.addColorStop(1, 'rgba(3,4,10,0)'); c.fillStyle = g2; c.fillRect(ix0, iy0, ix1 - ix0, 13); // the north lip's shadow, and the dark at the bottom
+    c.fillStyle = R.deep; c.fillRect(ix1 - 2.2, iy0, 2.2, iy1 - iy0); c.fillStyle = R.dark; c.fillRect(ix1 - 2.2, iy0 + 12, 2.2, iy1 - iy0 - 12); // the east wall catches a little light
+    c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(ix0, iy1, ix1 - ix0, 1.2); // the lit near edge where you step in
+    c.fillStyle = ink(0.6); c.fillRect(ix0 - 1, iy0 - 1, ix1 - ix0 + 2, 1); c.fillRect(ix0 - 1, iy0, 1, iy1 - iy0);
+    if (R !== ICEPAL) for (const [dx, dy, r] of [[-29, 17, 3], [-24, 19, 2.2], [27, -22, 2.6], [30, 15, 2.4], [-30, -20, 2]]) { c.fillStyle = '#4f8a3c'; c.beginPath(); c.arc(x + dx, cy + dy, r, 0, TAU); c.fill(); c.fillStyle = '#7fbf58'; c.beginPath(); c.arc(x + dx - 0.6, cy + dy - 0.7, r * 0.55, 0, TAU); c.fill(); } // moss at the corners
+    circ(c, x, iy0 + 7, 9 + Math.sin(t * 2) * 2, 'rgba(185,140,255,.10)'); return; }
   if (p.look === 'lgate') { const open = S && (S.bk && S.bk[p.lab] || S.flags[LABS[p.lab].done]); rrect(c, x - 26, y - 50, 52, 54, [10, 10, 2, 2], '#3b4654'); rrect(c, x - 20, y - 44, 40, 48, [8, 8, 0, 0], open ? '#0b151b' : '#5a6470'); if (!open) { circ(c, x, y - 22, 6, '#16222c'); c.fillStyle = '#16222c'; c.fillRect(x - 2.5, y - 20, 5, 10); line(c, x, y - 44, x, y + 4, '#3b4654', 2); } else circ(c, x, y - 18, 10 + Math.sin(t * 3) * 2, 'rgba(185,140,255,.35)'); return; }
   if (p.inwall) { rrect(c, x - 21, y - 36, 42, 38, [20, 20, 0, 0], 'rgba(255,255,255,.16)'); rrect(c, x - 17, y - 32, 34, 34, [16, 16, 0, 0], '#060c10'); c.fillStyle = 'rgba(6,12,16,.55)'; c.fillRect(x - 17, y + 2, 34, 7); if (Math.sin(t * 2 + x) > 0.6) circ(c, x + Math.sin(t) * 5, y - 12, 1.5, 'rgba(255,255,255,.5)'); return; } // set into the wall above: an arch with a shadow spilling onto the floor
   rrect(c, x - 19, y - 34, 38, 38, [18, 18, 2, 2], 'rgba(15,31,41,.55)'); rrect(c, x - 14, y - 28, 28, 32, [14, 14, 0, 0], '#060c10'); if (Math.sin(t * 2 + x) > 0.6) circ(c, x + Math.sin(t) * 5, y - 12, 1.5, 'rgba(255,255,255,.5)'); // an opening: black, so you cannot see what waits inside

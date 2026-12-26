@@ -260,12 +260,23 @@ const TreeArt = { turf: 1 }; // turf: how thickly the ground grass grows (0 turn
       canopy(c, [[-d * 13, -42, 11, 7], [0, -47, 14, 8], [d * 13, -52, 15, 8], [d * 28, -51, 13, 6.5], [d * 37, -46, 9, 4.6], [d * 17, -41, 14, 6], [d * 31, -39, 11, 5]], LEAF.sea, R, { leaf: 2, thin: 0.42, dens: 1.2 });
     }, 'leaf');
   }
-  function seaGrape(seed) { // low and many-stemmed, with big round leaves and hanging purple fruit
-    return mk(86, 80, 43, 72, seed, (c, R) => {
-      const B_ = BARK.birch.map((h) => mix(h, '#8a6a58', 0.5)); contact(c, 13); roots(c, 8, B_, R, 3, 5);
-      for (const [a, b, e] of [[-3, -11, -18], [3, 11, 18], [0, -2, 3]]) limb(c, [[a, 1, 5], [b * 0.7, -16, 4], [e, -36, 2]], B_, R, { sparse: 8 });
-      const L = crown(R, 0, -42, 33, 19, 9, 11); canopy(c, L, ['#1a4246', '#27614c', '#3f8f4e', '#5fa84e', '#8cc458', '#c4e47e'], R, { leaf: 3.5, thin: 0.86, dens: 0.62 });
-      for (const [x, y] of onCrown(R, L, 6, 0, 0.8)) { berries(c, [[x, y], [x + 2, y + 0.6], [x + 0.6, y + 2.4], [x + 2.4, y + 3], [x + 1.4, y + 5]], 1.5, '#8a4fc0'); }
+  function seaGrape(seed, d) { // a shore shrub, not a tree: bare stems sprawling low over the sand, big round red-veined leaves, hanging grapes. d: the way the sea wind has pushed it
+    return mk(108, 74, 54, 62, seed, (c, R) => {
+      const B_ = ['#e6cdb4', '#b08c78', '#75564f', '#46323f'], F = ['#1d4a4a', '#2e6a55', '#4c8a5a', '#74a762', '#a5c777', '#dbe8a8'], OLD = ['#5e3036', '#8f4a38', '#c4703f', '#e39a55', '#f6c67e', '#ffe6b4'];
+      ell(c, 4 + d * 4, 0.5, 33, 6.4, SH + '.2)'); ell(c, 2, 0, 17, 4, SH + '.24)');
+      const st = [[-6, -15, -10, -34, -17], [-3, -13, -17, -11, -33], [1, -2, -20, 10, -36], [4, 15, -10, 20, -29], [3, 17, -6, 39, -18]].map((q) => q.map((v, k) => (k === 2 || k === 4 ? v : v * d)));
+      for (const [a, x1, y1, x2, y2] of st) limb(c, [[a, 1, 5], [x1, y1, 3.6], [x2, y2, 1.6]], B_, R, { sparse: 7 });
+      const P_ = [[-35, -19, 9, 6], [-24, -25, 11, 8], [-13, -33, 12, 8], [1, -37, 13, 9], [14, -34, 12, 8], [25, -28, 12, 8], [37, -20, 10, 6.5], [-3, -28, 12, 6], [12, -25, 11, 5.5]].map(([x, y, a, b]) => [x * d, y, a, b]);
+      for (const [x, y, a, b] of P_) { ell(c, x + 1, y + 2.4, a * 0.92, b * 0.9, F[0]); }
+      const leaf = (x, y, r, a, C_, v) => { // one leaf: a round plate with a notch at the stalk, a pale rim to the light and coral veins
+        c.save(); c.translate(x, y); c.rotate(a); ell(c, 0.7, 0.9, r, r * 0.8, C_[0]); ell(c, 0, 0, r, r * 0.8, pick(C_, v)); ell(c, -r * 0.18, -r * 0.18, r * 0.68, r * 0.5, pick(C_, v + 0.9));
+        const V = C_ === OLD ? '#8f3a38' : mix(pick(C_, v + 0.9), '#e8806c', 0.42); line(c, r * 0.9, 0, -r * 0.7, 0, V, 0.65); for (const k of [-1, 1]) { line(c, r * 0.4, 0, -r * 0.1, k * r * 0.5, V, 0.45); line(c, -r * 0.05, 0, -r * 0.45, k * r * 0.4, V, 0.45); } c.restore(); };
+      const D = [];
+      for (const [x, y, a, b] of P_) for (let k = 0, n = a * b * 0.17; k < n; k++) { const t = R() * TAU, q = Math.sqrt(R()) * 1.04, nx = Math.cos(t) * q, ny = Math.sin(t) * q; D.push([y + ny * b, x + nx * a, 2.55 - nx * 0.75 - ny * 1.45 - (x / 40) * 0.45 + (R() - 0.5) * 0.8]); }
+      D.sort((p, q) => p[2] - q[2]);
+      for (const [y, x, v] of D) leaf(x, y, 3.3 + R() * 1.3, R() * TAU, R() < 0.07 ? OLD : F, v);
+      for (const [x, y, m] of [[-29, -17, 9], [-15, -24, 6], [-9, -22, 9], [14, -21, 8], [28, -18, 6], [33, -15, 9]]) { const X = x * d; line(c, X, y - 4, X, y + 1, '#8a5a58', 0.8); for (let k = 0; k < m; k++) { const w = 1.9 * (1 - k / m), px = X + (k % 2 ? w : -w) * (k > m - 2 ? 0 : 1), py = y + k * 1.15; circ(c, px + 0.4, py + 0.5, 1.6, '#35184f'); circ(c, px, py, 1.4, k % 4 === 3 ? '#7fae5c' : px < X ? '#a463c4' : '#7a3f9e'); circ(c, px - 0.5, py - 0.5, 0.45, '#f3dcff'); } }
+      for (const [x, y, a] of [[-16, 2.4, 0.4], [19, 3.4, 2.2]]) leaf(x * d, y, 2.4, a, OLD, 3.1); // fallen leaves on the sand
     }, 'leaf');
   }
 
@@ -389,6 +400,19 @@ const TreeArt = { turf: 1 }; // turf: how thickly the ground grass grows (0 turn
       for (let r = 0; r < 2; r++) for (let k = 0; k < 10; k++) { const a = (k + r * 0.5) / 10 * TAU, q = r ? 4.4 : 6.2, li = -Math.cos(a) * 0.6 - Math.sin(a) * 0.8; ell(c, Math.cos(a) * q, -17 + Math.sin(a) * q * 0.88, r ? 3 : 3.5, 1.7, r ? (li > 0.2 ? '#fff0a0' : li > -0.5 ? '#ffd640' : '#f2ac2e') : (li > 0.2 ? '#ffd23e' : li > -0.5 ? '#f2a92c' : '#c8702c'), a); }
       circ(c, 0.3, -16.6, 3.1, '#7a3a2c'); circ(c, 0, -17, 2.8, '#c8642a'); for (let k = 0; k < 9; k++) { const a = k * 2.4, q = Math.sqrt(k / 9) * 2.2; circ(c, Math.cos(a) * q - 0.2, -17.2 + Math.sin(a) * q, 0.45, k % 2 ? '#ffc45a' : '#8a4228'); }
     }),
+    shade: () => mk(44, 46, 22, 37, 9, (c, R) => { // Wood lily: what the healing herb looks like under the pines, where no meadow flower would grow
+      ell(c, 3, 0.8, 13, 4, SH + '.34)'); const g = c.createRadialGradient(0, -17, 2, 0, -17, 19); g.addColorStop(0, 'rgba(226,240,255,.26)'); g.addColorStop(1, 'rgba(226,240,255,0)'); c.fillStyle = g; c.fillRect(-22, -37, 44, 40);
+      const F = LEAF.cool;
+      for (const [ex, ey, v] of [[-16, -11, 2.6], [-12, -20, 2.9], [16, -10, 1.7], [13, -19, 2]]) for (let k = 0; k <= 10; k++) { const t = 0.12 + k * 0.086, u = 1 - t, x = 2 * u * t * ex * 0.4 + t * t * ex, y = 2 * u * t * (ey - 7) + t * t * ey, a = Math.atan2(ey, ex), l = (1 - t) * 4.6 + 1; for (const sd of [-1, 1]) ell(c, x + Math.cos(a + sd * 1.2) * l * 0.55, y + Math.sin(a + sd * 1.2) * l * 0.55, l * 0.6, 0.95, pick(F, v + (sd * ex > 0 ? 0.7 : -0.4)), a + sd * 1.2); } // fern behind
+      const stem = (x, y) => { c.lineCap = 'round'; for (const [o, col, w] of [[0.4, '#17423a', 2.4], [-0.3, '#7fbf72', 1.1]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(x * 0.2 + o, 0); c.quadraticCurveTo(x * 0.35 + o, y * 0.55, x + o, y); c.stroke(); } };
+      const broad = (x, y, a, l, lit) => { c.save(); c.translate(x, y); c.rotate(a); const B2 = (k, col) => { c.fillStyle = col; c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(l * 0.25, -l * 0.42 * k, l * 0.7, -l * 0.36 * k, l, 0); c.bezierCurveTo(l * 0.7, l * 0.36 * k, l * 0.25, l * 0.42 * k, 0, 0); c.fill(); }; B2(1.12, '#143a3a'); B2(0.92, lit ? '#4c9a58' : '#2b6d4d'); c.fillStyle = lit ? '#83c873' : '#3f8a58'; c.beginPath(); c.moveTo(0.6, 0); c.bezierCurveTo(l * 0.25, -l * 0.34, l * 0.7, -l * 0.28, l - 0.6, 0); c.fill(); line(c, 0.6, 0, l - 1, 0, lit ? '#d6f0b0' : '#7fbf82', 0.6); c.restore(); };
+      const bloom = (x, y, r) => { for (const [ox, oy, k, col] of [[0.7, 1, 1.05, '#5c5a92'], [0, 0, 1, '#dfe0f8'], [-0.3, -0.35, 0.86, '#ffffff']]) for (let q = 0; q < 3; q++) { const a = -Math.PI / 2 + q * TAU / 3, l = r * k; c.save(); c.translate(x + ox, y + oy); c.scale(1, 0.88); c.rotate(a); c.fillStyle = col; c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(l * 0.2, -l * 0.6, l * 0.8, -l * 0.5, l * 1.12, 0); c.bezierCurveTo(l * 0.8, l * 0.5, l * 0.2, l * 0.6, 0, 0); c.fill(); if (k === 0.86) line(c, l * 0.3, 0, l * 0.95, 0, '#c9c6ea', 0.55); c.restore(); }
+        for (let q = 0; q < 3; q++) { const a = Math.PI / 2 + q * TAU / 3; line(c, x, y, x + Math.cos(a) * r * 0.36, y + Math.sin(a) * r * 0.32, '#8cc46e', 0.9); } for (let q = 0; q < 6; q++) { const a = q * 1.05; circ(c, x + Math.cos(a) * r * 0.24, y + Math.sin(a) * r * 0.22, 0.75, q % 2 ? '#ffd23e' : '#f2a02c'); } circ(c, x - 0.2, y - 0.2, 0.7, '#fff3b0'); };
+      stem(-7.5, -18); stem(8, -16); stem(0.5, -26);
+      for (const q of [[-0.5, -2, -2.75, 12, 1], [0.5, -2, -0.4, 12, 0], [-2.4, -9, -2.9, 8.5, 1], [2.6, -8.4, -0.24, 8.5, 0], [0, -13, -2.45, 7.6, 1], [0.2, -13, -0.7, 7.6, 0]]) broad(...q);
+      bloom(-8.6, -18.6, 6.4); bloom(9, -16.6, 6.1); bloom(0.6, -27.6, 7.2);
+      toadstool(c, -9.4, 1.4, 1.02, '#c9783f', '#ffc27e', false); toadstool(c, -5.6, 2.6, 0.72, '#c9783f', '#ffc27e', false); moss(c, 5, 0.6, 4.4, R);
+    }),
     resin: () => mk(34, 34, 16, 26, 6, (c, R) => {
       const B_ = BARK.pine; ell(c, 3, 1, 10, 3.4, SH + '.3)'); roots(c, 13, B_, R, 4, 3); limb(c, [[0, 2, 15.5], [0, -10, 13]], B_, R, { sparse: 5 });
       ell(c, 0, -10.4, 6.9, 3.1, '#8f5f42'); ell(c, -0.2, -10.7, 6.2, 2.6, '#e3b882'); for (const r of [4.6, 2.9, 1.3]) { c.strokeStyle = '#b57f52'; c.lineWidth = 0.6; c.beginPath(); c.ellipse(-0.2, -10.7, r, r * 0.42, 0, 0, TAU); c.stroke(); }
@@ -446,7 +470,7 @@ const TreeArt = { turf: 1 }; // turf: how thickly the ground grass grows (0 turn
     const deep = [mangrove({ seed: 211, leaf: 'black', lean: -2, hang: 15, glow: 1 }), cypress({ seed: 212, leaf: 'black', lean: -3 }), mangrove({ seed: 213, leaf: 'marsh', lean: 3, hang: 12 }), cypress({ seed: 214, leaf: 'marsh', lean: 2 }), snag(215)];
     TreeArt.bio = {
       [B.SAND]: { [O.TREE]: [palm({ seed: 221, lean: 5, dates: 1, h: 54, leaf: 'palm' }), palm({ seed: 222, lean: -4, dates: 1, h: 60, n: 12 }), palm({ seed: 223, lean: -9, h: 50, dates: 1 })] },
-      [B.COAST]: { [O.TREE]: [palm({ seed: 231, lean: 14, h: 58 }), palm({ seed: 232, lean: -12, h: 54 }), palm({ seed: 233, lean: 6, h: 64, n: 12 }), seaGrape(234), palm({ seed: 235, lean: -5, h: 46, len: 27, n: 9 }), windswept(236, 1), palm({ seed: 237, lean: -17, h: 60 }), seaGrape(238)], [O.TALLGRASS]: coastGrass },
+      [B.COAST]: { [O.TREE]: [palm({ seed: 231, lean: 14, h: 58 }), palm({ seed: 232, lean: -12, h: 54 }), palm({ seed: 233, lean: 6, h: 64, n: 12 }), seaGrape(234, 1), palm({ seed: 235, lean: -5, h: 46, len: 27, n: 9 }), windswept(236, 1), palm({ seed: 237, lean: -17, h: 60 }), seaGrape(238, -1)], [O.TALLGRASS]: coastGrass },
       [B.PASS]: { [O.TREE]: [juniper({ seed: 241, leaf: 'dry', d: 1 }), juniper({ seed: 242, leaf: 'warm', d: -1, bark: 'oak' }), Spr.obj[O.TREE][1], juniper({ seed: 243, leaf: 'dry', d: -1 }), Spr.obj[O.TREE][7]], [O.TALLGRASS]: [tuft({ seed: 244, leaf: 'straw', heads: 4, seedy: 1 }), Spr.obj[O.TALLGRASS][0], tuft({ seed: 245, leaf: 'straw', h: 20 })] },
       [B.SKY]: { [O.TALLGRASS]: [tuft({ seed: 251, leaf: 'birch', heads: 3, col: '#ffffff' }), tuft({ seed: 252, leaf: 'cool', heads: 3, bell: 1, col: '#9fd8ff' }), tuft({ seed: 253, leaf: 'birch', h: 20 }), tuft({ seed: 254, leaf: 'cool', heads: 2, col: '#ffc4e0' })] },
       [B.DEEP]: { [O.MANGROVE]: deep, [O.REED]: [reed({ seed: 261, n: 2 }), reed({ seed: 262, n: 3, plume: 1 }), Spr.obj[O.REED][0], reed({ seed: 263, n: 4 })] },
@@ -593,10 +617,19 @@ const TreeArt = { turf: 1 }; // turf: how thickly the ground grass grows (0 turn
     const s = TreeArt.oak; c.drawImage(s.cv, p.x - s.ax, p.y + 4 - s.ay, s.w, s.h);
   };
   const dn = drawNode; drawNode = function (c, type, x, y, t) {
-    const s = TreeArt.herb && (TreeArt.herb[type] || (type !== 'sunpetal' && type !== 'resin' && TreeArt.herb.reed)); if (!s) return dn(c, type, x, y, t);
+    const s = TreeArt.herb && ((type === 'sunpetal' && biomeAtPx(x, y) === B.FOREST && TreeArt.herb.shade) || TreeArt.herb[type] || (type !== 'sunpetal' && type !== 'resin' && TreeArt.herb.reed)); if (!s) return dn(c, type, x, y, t);
     c.save(); c.translate(x, y); c.transform(1, 0, type === 'resin' ? 0 : Math.sin(t * 1.7 + x) * 0.05, 1, 0, 0); c.drawImage(s.cv, -s.ax, -s.ay, s.w, s.h); c.restore();
     const k = Math.sin(t * 3 + x * 0.1); if (k > 0.8) { const r = (k - 0.8) * 16; line(c, x + 7 - r, y - 20, x + 7 + r, y - 20, '#fff', 0.9); line(c, x + 7, y - 20 - r, x + 7, y - 20 + r, '#fff', 0.9); }
   };
+  // a loose herb (from cut grass or a boar) matches the land it falls in; mountain.js does the same for the snow
+  const dd = drawDrop; drawDrop = function (c, type, x, y, t) {
+    const b = type === 'sunpetal' ? biomeAtPx(x, y) : -1; if (b !== B.FOREST && b !== B.COAST) return dd(c, type, x, y, t);
+    const by = y - 6 - Math.abs(Math.sin(t * 4)) * 3; shadow(c, x, y, 5, 2, 0.2); line(c, x + 0.6, by + 6, x, by, '#2b6d4d', 1.6); ell(c, x + 3, by + 4.6, 3.2, 1.4, '#4c9a58', -0.5);
+    if (b === B.FOREST) return flower(c, x, by - 1, 5.6, '#f6f5ff', '#ffc93a', 3, 0.9);
+    for (let k = 0; k < 13; k++) { const a = k * 2.4, q = Math.sqrt(k / 13) * 4.4; circ(c, x + Math.cos(a) * q + 0.3, by - 1 + Math.sin(a) * q * 0.85 + 0.5, 1.7, '#a83a72'); circ(c, x + Math.cos(a) * q, by - 1 + Math.sin(a) * q * 0.85, 1.45, Math.cos(a) + Math.sin(a) < 0.2 ? '#ffb3cf' : '#ee76a6'); } circ(c, x - 1.4, by - 2.6, 0.7, '#fff0f6'); // sea thrift
+  };
+  // one pine resin was placed where levels.js later digs a waterfall pond: it stands on the south bank instead. Same id, so old saves still know it
+  const gw = genWorld; genWorld = function () { gw(); const p = W.pickups.find((q) => q.id === 'resin6'); if (p && Math.floor(p.x / TILE) === 11 && Math.floor(p.y / TILE) === 17) { p.x = 13.4 * TILE; p.y = 21.5 * TILE; } };
   if (typeof SAGA_PROP !== 'undefined') {
     const cols = ['#ff7f9c', '#ffb14a', '#b98cff', '#58d6c9', '#ffd23e', '#ff9ec4'];
     SAGA_PROP.coral = function (c, p, x, y, t) {

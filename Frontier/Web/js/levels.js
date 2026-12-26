@@ -99,8 +99,10 @@ function genLevels() {
       if (cand.length) {
         const x = cand[Math.floor(hs * 7.3) % cand.length], wet = (X, Y) => { const j = ti(X, Y); W.ground[j] = G.SHALLOW; W.obj[j] = O.NONE; };
         W.step[ti(x, fy)] = 9; W.falls.push([x, fy]); falls++;
-        for (let dy = 1; dy <= 3; dy++) for (let dx = -1; dx <= 1; dx++) wet(x + dx, fy + dy);
-        wet(x - 2, fy + 2); wet(x + 2, fy + 2);
+        // the pond is deep water: it cannot be crossed until the flippers are found (the stream above it is only ankle-deep)
+        const deep = (X, Y) => { const j = ti(X, Y); W.ground[j] = G.DEEP; W.obj[j] = O.NONE; };
+        for (let dy = 1; dy <= 3; dy++) for (let dx = -1; dx <= 1; dx++) deep(x + dx, fy + dy);
+        deep(x - 2, fy + 2); deep(x + 2, fy + 2);
         let top = fy; for (let y = fy - 1; y >= Math.max(y0 + 1, fy - 4) && lv[ti(x, y)] === 1; y--) { wet(x, y); top = y; }
         for (const dx of [-1, 1]) if (lv[ti(x + dx, top)] === 1 && lv[ti(x + dx * 2, top)] === 1 && top < fy - 1) wet(x + dx, top);
       }
@@ -466,6 +468,37 @@ function lvFinish(cv, cx, cy) {
   }
 }
 
+/** Last pass over a chunk, after every other painter (turf, stones, village): make height readable again.
+    Grass and decoration must never hide where a wall is, so cliff faces and stairs are redrawn on top, every raised edge
+    gets a stone kerb, and the low ground beside any wall is darkened so you can see it before you walk into it. */
+function lvEdges(cv, cx, cy) {
+  if (!W.lv) return;
+  const c = cv.getContext('2d');
+  c.setTransform(CH_RES, 0, 0, CH_RES, -cx * CH * TILE * CH_RES, -cy * CH * TILE * CH_RES);
+  c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+  const walls = typeof RockArt !== 'undefined' && RockArt.walls; // the face (or its stairs, ladder, vine) goes back on top of anything that grew over it
+  if (walls) { walls(cv, cx, cy); c.setTransform(CH_RES, 0, 0, CH_RES, -cx * CH * TILE * CH_RES, -cy * CH * TILE * CH_RES); }
+  const band = (x0, y0, x1, y1, ax, ay, bx, by, a) => { const g = c.createLinearGradient(ax, ay, bx, by); g.addColorStop(0, 'rgba(26,22,70,' + a + ')'); g.addColorStop(1, 'rgba(26,22,70,0)'); c.fillStyle = g; c.fillRect(x0, y0, x1 - x0, y1 - y0); };
+  for (let y = cy * CH; y < (cy + 1) * CH; y++) for (let x = cx * CH; x < (cx + 1) * CH; x++) {
+    if (!inMap(x, y) || !lvZone(x, y)) continue;
+    const i = ti(x, y), L = W.lv[i], f = W.face[i], px = x * TILE, py = y * TILE, R = lvPal(x, y);
+    if (f) { if (!walls) lvPaint(c, x, y); continue; }
+    const g = W.ground[i]; if (g === G.CLIFF || g === G.ROCK) continue;
+    const hN = lvOf(x, y - 1), hS = lvOf(x, y + 1), hW = lvOf(x - 1, y), hE = lvOf(x + 1, y);
+    // low ground beside a wall: shade hugging the wall on every side, strongest to the wall's right and below its face
+    if (faceAt(x, y - 1) && stepAt(x, y - 1) !== 1) band(px, py, px + 32.5, py + 16, 0, py, 0, py + 16, 0.5);
+    if (hS > L && !faceAt(x, y + 1)) band(px, py + 20, px + 32.5, py + 32.5, 0, py + 32.5, 0, py + 20, 0.42); // a wall ahead to the south: its back edge
+    if (hW > L || (faceAt(x - 1, y) && L <= lvOf(x - 1, y))) band(px, py, px + 16, py + 32.5, px, 0, px + 16, 0, 0.5);
+    if (hE > L && !faceAt(x + 1, y)) band(px + 21, py, px + 32.5, py + 32.5, px + 32.5, 0, px + 21, 0, 0.4);
+    if (L <= 0) continue;
+    // the top's own edges: a kerb of fitted stone, lit on the north and west, dark on the east
+    if (hN < L) { c.fillStyle = R.top; c.fillRect(px, py, 32.5, 5.5); c.fillStyle = R.hi; c.fillRect(px, py, 32.5, 1.6); c.fillStyle = 'rgba(' + R.ink + ',.55)'; c.fillRect(px, py + 5.5, 32.5, 1.5); for (let k = 0; k < 3; k++) { c.fillStyle = 'rgba(' + R.ink + ',.35)'; c.fillRect(px + ((k * 12 + (y % 2) * 5 + 3) % 32), py + 1.6, 1, 3.9); } }
+    if (hW < L) { c.fillStyle = R.top; c.fillRect(px, py, 5.5, 32.5); c.fillStyle = R.hi; c.fillRect(px, py, 1.8, 32.5); c.fillStyle = 'rgba(' + R.ink + ',.5)'; c.fillRect(px + 5.5, py, 1.4, 32.5); for (let k = 0; k < 3; k++) { c.fillStyle = 'rgba(' + R.ink + ',.35)'; c.fillRect(px + 1.8, py + ((k * 12 + (x % 2) * 5 + 4) % 32), 3.7, 1); } }
+    if (hE < L && !faceAt(x + 1, y)) { c.fillStyle = R.dark; c.fillRect(px + 26, py, 6.5, 32.5); c.fillStyle = R.deep; c.fillRect(px + 30, py, 2.5, 32.5); c.fillStyle = R.top; c.fillRect(px + 26, py, 1.4, 32.5); for (let k = 0; k < 3; k++) { c.fillStyle = 'rgba(' + R.ink + ',.4)'; c.fillRect(px + 27.4, py + ((k * 12 + (x % 2) * 5 + 7) % 32), 2.6, 1); } }
+    if (hS < L && faceAt(x, y + 1) && stepAt(x, y + 1) !== 1) { c.fillStyle = 'rgba(255,255,230,.5)'; c.fillRect(px, py + 30.6, 32.5, 1.9); } // the lip above a face catches the light
+  }
+}
+
 /** Moving water on the falls: streaks down the face, white water and rings where it lands. */
 function lvFx(c, tx0, ty0, tx1, ty1, t) {
   lvHopTick(t);
@@ -517,10 +550,12 @@ function lvFx(c, tx0, ty0, tx1, ty1, t) {
     lit(c, e.x, e.y, 56, 84, (o) => dcr(o, e));
   };
   // buildings, villagers and the explorer are now drawn with their own light and shade (art_props.js), so they skip this pass
+  // the way out of Hollow Pass is not shown until the prologue is over: during the opening walk it is only a distraction at the edge
+  { const dp0 = drawProp; drawProp = function (c, p) { if (p.kind === 'zdoor' && p.need === 'prologue' && !(S && S.flags.prologue)) return; return dp0(c, p); }; }
   // one even base tone per land, so no tile squares show; the soft drifts laid over the chunk give the variety
   landColor = function (x, y) { return PAL.land[W.biome[ti(x, y)]][1]; };
   LV_ZONES[B.PASS] = 1;
   const dg = drawGroundTile; drawGroundTile = function (c, x, y) { dg(c, x, y); if (lvZone(x, y)) lvPaint(c, x, y); };
-  const gc = getChunk; getChunk = function (cx, cy) { const fresh = !chunks.has(cx + ',' + cy), cv = gc(cx, cy); if (fresh) lvFinish(cv, cx, cy); return cv; };
+  const gc = getChunk; getChunk = function (cx, cy) { const fresh = !chunks.has(cx + ',' + cy), cv = gc(cx, cy); if (fresh) { lvFinish(cv, cx, cy); lvEdges(cv, cx, cy); } return cv; };
   const sg = sagaGroundFx; sagaGroundFx = function (c, tx0, ty0, tx1, ty1, t) { sg(c, tx0, ty0, tx1, ty1, t); lvFx(c, tx0, ty0, tx1, ty1, t); };
 }

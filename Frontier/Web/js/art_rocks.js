@@ -379,6 +379,20 @@ const RockArt = { on: { rocks: 1, props: 1, cave: 1, well: 0, cliffs: 1, stairs:
         cut(c, mark, 'rgba(24,18,40,.85)', 2.6); if (lit) { c.strokeStyle = col; c.lineWidth = 1.7; mark(); c.stroke(); } return true; }
       case 'note': if (!p.tablet) return false; put(c, spr('tablet' + land, PROP.tablet(land)), x, y); return true;
       case 'tower': put(c, spr('tower' + land, PROP.tower(land)), x, y); return true;
+      case 'zdoor': { // a story doorway standing alone in the open (the way into Hollow Pass): the same rock as every other cave
+        if (p.look === 'cliff' && p.zone === 'vault') { // the Vault door at the standing stones: nothing there until the Stones are stolen, then a real doorway in the rock
+          if (!(S && S.flags.stolen)) return true;
+          const l2 = landOf(W.biome[ti(Math.floor(p.x / TILE), Math.round(p.y / TILE) - 1)]); put(c, spr('jamb' + l2, PROP.jamb(l2)), x, y);
+          if (S.flags.revealed) { c.fillStyle = 'rgba(159,227,255,' + (0.28 + Math.sin(t * 3) * 0.08) + ')'; c.beginPath(); c.ellipse(x, y - 16, 9, 13, 0, 0, TAU); c.fill(); }
+          else for (const [dx, dy, v] of [[-6, -3, 1], [6, -2, 3], [0, -12, 5], [-4, -20, 2], [5, -19, 0]]) { const r = spr('rock' + l2 + v, smallRock(l2, v)); c.drawImage(r.cv, x + dx - r.ax, y + dy - r.ay, r.w, r.h); }
+          return true; }
+        if (!p.crag || p.look !== 'cliff') return false;
+        const s = spr('cave' + land + 0, PROP.cave(land, 0)), z = 1.3; shadow(c, x, y + 6, 50, 11, 0.26); c.drawImage(s.cv, x - s.ax * z, y + 6 - s.ay * z, s.w * z, s.h * z);
+        const open = S && (p.zone === 'vault' ? S.flags.revealed : S.flags[p.need] || !p.need);
+        if (!open) { // a fresh rockfall chokes the mouth
+          for (const [dx, dy, v, big] of [[-9, -16, 1, 1], [8, -12, 3, 1], [0, -2, 5, 1], [-12, 2, 0, 0], [12, 3, 2, 0], [2, 6, 4, 0], [-3, -24, 3, 0]]) { const r = big ? spr('wall' + land + v, bigRock(land, v)) : spr('rock' + land + v, smallRock(land, v)), k = big ? 0.62 : 1; c.drawImage(r.cv, x + dx - r.ax * k, y + dy - r.ay * k, r.w * k, r.h * k); }
+        }
+        return true; }
       case 'cave': {
         if (p.buried && !(S && S.flags.tombDug)) return false;
         if (p.cliff) { const l2 = landOf(W.biome[ti(Math.floor(p.x / TILE), Math.round(p.y / TILE) - 1)]); put(c, spr('jamb' + l2, PROP.jamb(l2)), x, y); return true; }
@@ -625,6 +639,7 @@ const RockArt = { on: { rocks: 1, props: 1, cave: 1, well: 0, cliffs: 1, stairs:
       c.restore();
     };
     const lf = lvFinish; lvFinish = function (cv, cx, cy) { lf(cv, cx, cy); paintWalls(cv, cx, cy); scatter(cv, cx, cy); };
+    RA.walls = paintWalls; // levels.js lays the walls once more at the very end, over anything that grew across them
     const lp = lvPaint; let quiet = false;
     const fr = lvFaceRock, ll = lvLip; // the original still draws ladders, vines and falls; the wall behind them is ours
     lvFaceRock = function (c, x, y, px, py) { if (quiet) paintFace(c, x, y, px, py, landOf(at(x, y)), false); else fr(c, x, y, px, py); }; lvLip = function (c, x, y, px, py) { if (!quiet) ll(c, x, y, px, py); };
