@@ -70,7 +70,7 @@ function todoList() {
   CAVES.forEach((cv) => { const ch = W.props.find((p) => p.kind === 'chest' && p.reward === cv.chest); if (S.found[cv.id] && ch && !S.opened[ch.id]) add('Explore ' + cv.name, cv.boss ? 'A cave with something big in it, and a chest worth the fight' : 'A cave with a chest at the back', [cv.mouth[0] * TILE, cv.mouth[1] * TILE]); });
   if (!S.chal.meadow) add('Beat the Meadow Arena', 'Blow the horn in the stone ring north-east of camp, off the marsh road', at('den'));
   if (f.bridgeFixed && !S.chal.desert) add('Beat the Desert Arena', 'Blow the horn in the far south-east of the desert', at('arena2'));
-  const open = (y, x) => (x > 93 * TILE ? (y < 61 * TILE ? f.coastDone : y < 91 * TILE ? true : f.bridgeFixed) : y < 9 * TILE ? f.bossDead : y > 72 * TILE ? f.bridgeFixed : true);
+  const open = (y, x) => (y > MT.zy * TILE && y < (MT.zy + MT.zh) * TILE ? f.coastDone : x > 93 * TILE ? (y < 61 * TILE ? f.coastDone : y < 91 * TILE ? true : f.bridgeFixed) : y < 9 * TILE ? f.bossDead : y > 72 * TILE ? f.bridgeFixed : true);
   const chests = W.props.filter((p) => p.kind === 'chest' && !S.opened[p.id] && !(p.lock && !f[p.lock]) && open(p.y, p.x) && W.reach[ti(Math.floor(p.x / TILE), Math.floor(p.y / TILE))]).map((p) => [p.x, p.y]);
   const places = LANDMARKS.filter((l) => !S.found[l.id] && open(l.y * TILE, l.x * TILE)).map((l) => [l.x * TILE, l.y * TILE]);
   if (places.length) add(places.length + (places.length === 1 ? ' place' : ' places') + ' not found yet', 'Follow the arrow to the nearest one', nearest(places));

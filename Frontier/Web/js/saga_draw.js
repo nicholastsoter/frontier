@@ -303,7 +303,15 @@ const SAGA_PROP = {
   spirit(c, p, x, y, t) {
     const yy = y - 46 + Math.sin(t * 1.4) * 5, d = Math.sin(t * 0.5) > 0 ? 1 : -1;
     c.save(); c.translate(x, yy); c.scale(d, 1); c.globalAlpha = 0.7 + Math.sin(t * 2) * 0.1;
-    circ(c, 0, 0, 40, 'rgba(213,156,255,.12)'); ell(c, 0, 0, 30, 12, '#e9dcff'); poly(c, [-26, 0, -42, -10, -37, 0, -42, 10], '#e9dcff'); ell(c, 8, 9, 10, 3.5, '#d9c6ff', 0.4); circ(c, 18, -2, 1.8, '#3a2552'); ell(c, 4, 5, 20, 5, 'rgba(255,255,255,.6)');
+    c.scale(d, 1); // undo the flip: the guardian is a tall hooded figure of light, not a creature
+    const sw = Math.sin(t * 1.1) * 3, g = c.createRadialGradient(0, -6, 4, 0, -6, 62); g.addColorStop(0, 'rgba(233,220,255,.42)'); g.addColorStop(0.5, 'rgba(213,156,255,.16)'); g.addColorStop(1, 'rgba(213,156,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, -6, 62, 0, TAU); c.fill();
+    const robe = c.createLinearGradient(0, -40, 0, 46); robe.addColorStop(0, '#f6efff'); robe.addColorStop(0.55, '#dcc8ff'); robe.addColorStop(1, 'rgba(200,170,255,0)'); c.fillStyle = robe;
+    c.beginPath(); c.moveTo(0, -44); c.bezierCurveTo(13, -44, 15, -28, 12, -20); c.bezierCurveTo(24, -6, 22, 18, 26 + sw, 40); c.quadraticCurveTo(14 + sw, 34, 8 + sw * 0.6, 46); c.quadraticCurveTo(0, 36, -8 + sw * 0.6, 46); c.quadraticCurveTo(-14 + sw, 34, -26 + sw, 40); c.bezierCurveTo(-22, 18, -24, -6, -12, -20); c.bezierCurveTo(-15, -28, -13, -44, 0, -44); c.closePath(); c.fill();
+    c.fillStyle = '#4a3470'; c.beginPath(); c.ellipse(0, -30, 7.5, 9.5, 0, 0, TAU); c.fill(); // the dark inside the hood, and two calm lights for eyes
+    circ(c, -3, -30, 1.5, '#fff7d6'); circ(c, 3, -30, 1.5, '#fff7d6');
+    c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 1.6; c.lineCap = 'round'; c.beginPath(); c.moveTo(-12, -20); c.quadraticCurveTo(0, -12, 12, -20); c.stroke();
+    c.strokeStyle = 'rgba(174,140,236,.55)'; c.lineWidth = 1.2; for (const q of [-9, 0, 9]) { c.beginPath(); c.moveTo(q * 0.5, -8); c.quadraticCurveTo(q + sw * 0.5, 14, q * 1.5 + sw, 34); c.stroke(); }
+    const pu = 0.75 + Math.sin(t * 3) * 0.25; circ(c, 0, -6, 7 * pu, 'rgba(255,240,190,.35)'); poly(c, [0, -11, 2, -8, 5, -6, 2, -4, 0, -1, -2, -4, -5, -6, -2, -8], '#fff3c0'); // the note it keeps, at its heart
     c.restore(); c.globalAlpha = 1;
     if (Math.random() < 0.2) parts.push({ x: x + rand(-30, 30), y: yy + rand(-10, 10), vx: 0, vy: -14, life: 0.9, max: 0.9, color: 'rgba(233,220,255,.8)', size: 1.8 });
   },

@@ -185,7 +185,7 @@ function render(dt) {
 
   // depth-sorted things: moving things are sorted, then merged row by row with the static tile objects
   sortBuf.length = 0;
-  for (const p of W.props) if (p.kind !== 'glyph' && !veiled(p.x, p.y) && p.x > x0 - 60 && p.x < x1 + 60 && p.y > y0 - 30 && p.y < y1 + 100) sortBuf.push([p.y, 1, p]);
+  for (const p of W.props) if (p.kind !== 'glyph' && !veiled(p.x, p.y) && p.x > x0 - (p.cull || 60) && p.x < x1 + (p.cull || 60) && p.y > y0 - 30 && p.y < y1 + (p.cull || 100)) sortBuf.push([p.y, 1, p]);
   for (const e of creatures) if (!veiled(e.x, e.y) && e.x > x0 - 60 && e.x < x1 + 60 && e.y > y0 - 60 && e.y < y1 + 80) sortBuf.push([e.y, 2, e]);
   for (const b of W.blocks) if (!veiled(b.tx * TILE, b.ty * TILE)) sortBuf.push([b.ty * TILE + 30 + b.oy, 4, b]);
   for (const d of drops) if (!veiled(d.x, d.y)) sortBuf.push([d.y, 5, d]);

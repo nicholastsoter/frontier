@@ -306,10 +306,10 @@ function sagaBossDead(c) {
 const dropVane = (x, y) => { W.props = W.props.filter((p) => p.kind !== 'vanep'); const v = addProp('vanep', x, y, { r: 0, t0: Game.time }); shake(9); sfx('roar'); burst(v.x, v.y, '#3a2552', 30, 170, 5, 0.8); return v; };
 function theftStart() {
   Saga.lock = true;
-  dropVane(64.5, 171.6);
+  dropVane(SKY_AT.stone[0], SKY_AT.stone[1] - 2.9);
   after(1.0, () => say('???', ['Five. All five, set ringing by one pair of hands.', 'Did you think the voice in your head was the only one watching you?', 'They sealed the Stones against me. It never crossed their minds to seal them against you.'], () => {
     W.props = W.props.filter((p) => p.kind !== 'vanep');
-    const c = makeCreature('vane0', 64.5 * TILE, 172.0 * TILE); creatures.push(c);
+    const c = makeCreature('vane0', SKY_AT.stone[0] * TILE, (SKY_AT.stone[1] - 2.5) * TILE); creatures.push(c);
     Saga.lock = false; Saga.theftT = Game.time + 22; toast('He is right there. Hit him!', 4000);
   }));
 }
@@ -409,7 +409,7 @@ function sagaObjective(n) {
   if (!f.skyDone) {
     if (z !== 'sky' && z !== 'lab4') return O2("The Sleeper's Door is open. Climb the stair behind it, in the far north-east of the mountains", { x: 124.5 * TILE, y: 15.4 * TILE });
     if (sealLeft('sky')) return keyGoal('sky');
-    if (!f.skySolved) return O2('Touch the Sky Stone', here('sky', 64.5, 173));
+    if (!f.skySolved) return O2('Touch the Sky Stone', here('sky', SKY_AT.stone[0], SKY_AT.stone[1] - 1.5));
     return labGoal(4);
   }
   if (!f.stolen) return O2('He is here');
@@ -447,7 +447,7 @@ function sagaUpdate(dt) {
   // wind over the Sky Islands
   const wc = Game.time % 10; Saga.gust = b === B.SKY && wc > 6.6;
   if (wc < 0.1) Saga.windDir = Math.floor(Game.time / 10) % 2 ? 1 : -1;
-  if (Saga.gust && !Saga.lock && !stepAt(Math.floor(P.x / TILE), Math.floor(P.y / TILE))) { moveBody(P, Saga.windDir * (g === G.CLOUD ? 62 : 30) * dt, 0, P.r); if (Math.random() < dt * 30) parts.push({ x: P.x + rand(-260, 260), y: P.y + rand(-170, 170), vx: Saga.windDir * 420, vy: 0, life: 0.5, max: 0.5, color: 'rgba(255,255,255,.7)', size: 1.6 }); tipOnce('gust', 'A gust! The wind pushes you and bends your arrows. Wait for it to drop before a long shot.'); }
+  if (Saga.gust && !Saga.lock && !stepAt(Math.floor(P.x / TILE), Math.floor(P.y / TILE))) { moveBody(P, Saga.windDir * (g === G.CLOUD ? 62 : 30) * (Saga.gustK === undefined ? 1 : Saga.gustK) * dt, 0, P.r); if (Math.random() < dt * 30) parts.push({ x: P.x + rand(-260, 260), y: P.y + rand(-170, 170), vx: Saga.windDir * 420, vy: 0, life: 0.5, max: 0.5, color: 'rgba(255,255,255,.7)', size: 1.6 }); tipOnce('gust', 'A gust! The wind pushes you and bends your arrows. Wait for it to drop before a long shot.'); }
   if (Saga.bolt) { Saga.bolt.t -= dt; if (Saga.bolt.t <= 0) Saga.bolt = null; }
   if (Saga.slam) { Saga.slam.t -= dt; if (Saga.slam.t <= 0) Saga.slam = null; }
   for (const s of Saga.strikes) { // strikes called down by a boss that is out of reach

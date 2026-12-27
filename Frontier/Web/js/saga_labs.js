@@ -21,16 +21,16 @@ Object.assign(CREATURES, {
   rootbat: Object.assign({}, CREATURES.batqueen, { name: 'The Hollow Matriarch', mini: 1, note: 'Mother of the bats under the forest. Sidestep the dive and hit her as she passes.' }),
   colossus: { dmg: 2, name: 'The Glass Colossus', look: 'golem', ai: 'warden', r: 24, hp: 60, xp: 120, boss: true, mini: 1, w: { speed: 58, slam: 60, volley: 8, summon: 'golem' }, note: 'A golem the size of a cart. It leaps where you stand and throws rings of shards.' },
   admiral: Object.assign({}, CREATURES.captain, { name: 'The Drowned Admiral', mini: 1 }),
-  snowowl: Object.assign({}, CREATURES.owl, { name: 'The Snow Owl', mini: 1 }),
+  snowowl: Object.assign({}, CREATURES.owl, { name: 'The Snow Owl', mini: 1, hp: 110 }), // the fourth dungeon's mini-boss: far tougher than the owl it is modelled on
   treant: { dmg: 2, name: 'The Elder Rootwood', ai: 'warden', r: 30, hp: 130, xp: 160, boss: true, lab: 0, w: { walk: 1, speed: 46, slam: 74, volley: 10, summon: 'wisp' },
     note: 'A tree that walked down here a very long time ago. Its roots come up where you stand, and it throws rings of thorns.' },
   centi: { dmg: 2, name: 'The Iron Centipede', ai: 'centi', r: 18, hp: 110, xp: 200, boss: true, lab: 1,
     note: 'Its plates turn any blade. Light a bomb pod and lure it over the blast, then strike while the armor is off.' },
-  abyss: { dmg: 2.5, name: 'The Abyssal Kraken', look: 'kraken', ai: 'abyss', r: 38, hp: 150, xp: 260, boss: true, lab: 2, fly: true,
-    note: 'Its arms strike where you are, where you are going, and sometimes nowhere near. Hit the head when it rises at the edge of the island.' },
+  abyss: { dmg: 2.5, name: 'The Abyssal Kraken', look: 'kraken', ai: 'abyss', r: 38, hp: 170, xp: 260, boss: true, lab: 2, fly: true,
+    note: 'Its wet hide turns most of a sword blow. Open one of the three drains: the pool drops and the head is stranded beside that drain. Strike it then.' },
   yeti: { dmg: 2.5, name: 'The Yeti', ai: 'yeti', r: 26, hp: 170, xp: 300, boss: true, lab: 3,
     note: 'It swings its club in threes. Roll out of each ring, then punish it while it catches its breath.' },
-  hawk: { dmg: 2.5, name: 'The Storm Hawk', ai: 'hawk', r: 30, hp: 170, xp: 340, boss: true, lab: 4, fly: true,
+  hawk: { dmg: 2, name: 'The Storm Hawk', ai: 'hawk', r: 30, hp: 170, xp: 340, boss: true, lab: 4, fly: true,
     note: 'It dives across the whole arena. Step off the line, or it will carry you over the edge. Strike when it lands to rest.' },
 });
 ['tyrant'].forEach((t) => { CREATURES[t].mini = 1; });
@@ -164,7 +164,10 @@ function labTick(dt, g) {
     if (p.fuse > 0) continue;
     p.gone = 7; sfx('kill'); shake(10); burst(p.x, p.y - 6, '#ffb14a', 30, 220, 5, 0.7); ringFx(p.x, p.y, 84, 'rgba(255,177,74,.9)', 0.4);
     if (dist(P.x, P.y, p.x, p.y) < 70) hurtPlayer(1, p.x, p.y);
-    for (const c of creatures) if (c.type === 'centi' && (c.trail || []).concat([[c.x, c.y]]).some((s) => dist(s[0], s[1], p.x, p.y) < 84)) { c.armor = 0; c.bare = 7; c.stun = 2; floatText('Armor broken!', c.x, c.y - 40, '#ffe27a'); sfx('solve'); }
+    for (const c of creatures) if (c.type === 'centi' && !c.dead) { // only a blast at the head cracks the plates; along the body it does nothing
+      if (dist(c.x, c.y, p.x, p.y) < 78) { c.armor = 0; c.bare = 7; c.stun = 2; c.woke = 0; floatText('Armor broken!', c.x, c.y - 40, '#ffe27a'); sfx('solve'); }
+      else { const hit = (c.trail || []).find((s) => dist(s[0], s[1], p.x, p.y) < 84); if (hit) { burst(hit[0], hit[1], '#cfd9e2', 10, 120); floatText('armored', hit[0], hit[1] - 30, '#cfd9e2'); sfx('clink'); } }
+    }
     for (const c of creatures) if (c.type !== 'centi' && !c.dead && dist(c.x, c.y, p.x, p.y) < 70) damageCreature(c, 6, 0, -1);
   }
 }
@@ -177,11 +180,12 @@ AI.centi = (c, dt, d, dx, dy) => {
   if (c.armor === undefined) { c.armor = 1; c.a = Math.PI / 2; c.trail = []; }
   if (c.bare > 0) { c.bare -= dt; if (c.bare <= 0) { c.armor = 1; floatText('The plates close', c.x, c.y - 40, '#cfd9e2'); sfx('clink'); } }
   c.hitCd -= dt;
-  if (c.stun > 0) { c.stun -= dt; c.moving = false; return; }
+  if (c.stun > 0) { c.stun -= dt; c.moving = false; if (c.stun <= 0 && c.woke === 0) { c.woke = 1; c.frenzy = 2.6; sfx('roar'); shake(4); } return; } // it comes round from a blast in a fury
+  if (c.frenzy > 0) c.frenzy -= dt;
   let want = Math.atan2(dy, dx);
   if (dist(c.x, c.y, c.hx, c.hy) > 8 * TILE) want = Math.atan2(c.hy - c.y, c.hx - c.x);
   c.a += clamp(angDiff(want, c.a), -1, 1) * (rage ? 2.2 : 1.6) * dt;
-  const sp = (c.armor ? (rage ? 150 : 122) : 70);
+  const sp = c.frenzy > 0 ? (rage ? 300 : 244) : (c.armor ? (rage ? 150 : 122) : 70); // twice its usual speed for a moment after waking
   moveBody(c, Math.cos(c.a) * sp * dt, Math.sin(c.a) * sp * dt, 12); c.dx = Math.cos(c.a); c.dy = Math.sin(c.a); c.moving = true;
   const t = c.trail, last = t[0]; if (!last || dist(last[0], last[1], c.x, c.y) > 7) { t.unshift([c.x, c.y]); if (t.length > 44) t.pop(); }
   if (c.hitCd <= 0 && (touching(c) || t.some((s, n) => n % 4 === 3 && dist(s[0], s[1], P.x, P.y) < 22)) && hurtPlayer(dmgOf(c), c.x, c.y)) c.hitCd = 1.0;
@@ -189,11 +193,11 @@ AI.centi = (c, dt, d, dx, dy) => {
 // Coast: arms from below that are hard to read, and a head that rises somewhere new each time
 AI.abyss = (c, dt, d, dx, dy) => {
   const rage = c.hp < c.maxHp / 2, L = LABS[2], cx = L.ax * TILE, cy = L.ay * TILE;
-  c.moving = false; c.kx = c.ky = 0; c.t -= dt;
+  c.moving = false; c.kx = c.ky = 0; c.t -= dt; if (c.strand > 0) c.strand -= dt;
   if (c.state === 'up') {
     c.dx = dx;
     if (!c.fired && c.t < 2.6) { c.fired = 1; for (let i = 0; i < 12; i++) fireShot(c.x, c.y - 10, Math.cos(i * TAU / 12), Math.sin(i * TAU / 12), 150, 'water'); sfx('swing'); }
-    if (c.t <= 0) { c.state = 'hide'; c.n = rage ? 9 : 6; c.t = 0.8; burst(c.x, c.y, '#74c7cc', 24, 150, 4); c.x = cx; c.y = cy; }
+    if (c.t <= 0) { const was = c.wasStrand; c.wasStrand = 0; c.strand = 0; c.state = 'hide'; c.n = (rage ? 9 : 6) + (was ? 3 : 0); c.t = 0.8; burst(c.x, c.y, '#74c7cc', 24, 150, 4); c.x = cx; c.y = cy; }
     return;
   }
   c.state = 'hide';
@@ -209,7 +213,7 @@ AI.abyss = (c, dt, d, dx, dy) => {
   }
   if (Saga.strikes.some((s) => s.t > 0)) return;
   const a = rand(TAU); c.x = cx + Math.cos(a) * 8.3 * TILE; c.y = cy + Math.sin(a) * 8.3 * TILE; c.state = 'up'; c.t = rage ? 3.4 : 4.2; c.fired = 0; sfx('roar'); shake(6); burst(c.x, c.y, '#74c7cc', 30, 170, 5);
-  tipOnce('abyss', 'The head is up at the edge of the island. Run to it and strike before it dives again.');
+  tipOnce('abyss', 'The head is up at the edge of the island, but its wet hide turns your sword. The drains on the island lower the pool.');
 };
 // Mountain: three club swings in a row, then it has to breathe
 AI.yeti = (c, dt, d, dx, dy) => {
@@ -244,7 +248,7 @@ AI.hawk = (c, dt, d, dx, dy) => {
       break; }
     default: // away: pick the next line, through where you are standing
       c.state = 'away';
-      if (c.t <= 0) { const a = rand(TAU), far = 15 * TILE; c.sx = P.x - Math.cos(a) * far; c.sy = P.y - Math.sin(a) * far; c.ex = P.x + Math.cos(a) * far; c.ey = P.y + Math.sin(a) * far; c.state = 'aim'; c.t = rage ? 0.7 : 0.95; sfx('charge'); tipOnce('dive', 'The line shows where the Storm Hawk will dive. Get off it, and stay away from the edge.'); }
+      if (c.t <= 0) { const a = rand(TAU), far = 15 * TILE; c.sx = P.x - Math.cos(a) * far; c.sy = P.y - Math.sin(a) * far; c.ex = P.x + Math.cos(a) * far; c.ey = P.y + Math.sin(a) * far; c.state = 'aim'; c.t = rage ? 0.7 : 0.95; sfx('charge'); }
   }
 };
 
@@ -301,7 +305,10 @@ Object.assign(SAGA_DRAW, {
 });
 { const k0 = SAGA_DRAW.kraken; SAGA_DRAW.kraken = (c, e, x, y, t, sc, face, W1) => { if (e.type === 'abyss') { if (e.state !== 'up') { ell(c, x, y, 70, 26, 'rgba(15,31,41,.18)'); return; } c.translate(x, y); c.scale(1.35, 1.35); c.translate(-x, -y); } k0(c, e, x, y, t, sc, face, W1); }; }
 { const t0 = sagaTelegraph; sagaTelegraph = (c, e) => { t0(c, e);
-  if (e.type === 'hawk' && e.state === 'aim') { const p = 1 - e.t / 0.95; c.save(); c.lineCap = 'round'; c.strokeStyle = 'rgba(255,93,108,.2)'; c.lineWidth = 72; c.beginPath(); c.moveTo(e.sx, e.sy); c.lineTo(e.ex, e.ey); c.stroke(); c.strokeStyle = 'rgba(255,93,108,' + (0.4 + 0.5 * p) + ')'; c.lineWidth = 3; c.setLineDash([14, 10]); c.beginPath(); c.moveTo(e.sx, e.sy); c.lineTo(e.ex, e.ey); c.stroke(); c.restore(); } }; }
+  if (e.type === 'hawk' && e.state === 'aim') { // no line on the ground: only its shadow wheeling at the edge of sight, on the side it will come from
+    const p = clamp(1 - e.t / 0.95, 0, 1), dx = e.sx - P.x, dy = e.sy - P.y, l = Math.hypot(dx, dy) || 1, r = 175 - p * 25, w = Math.sin(e.t * 9) * 0.22, a = Math.atan2(dy, dx) + w * (1 - p);
+    const x = P.x + Math.cos(a) * r, y = P.y + Math.sin(a) * r; c.save(); c.translate(x, y); c.rotate(a + Math.PI); c.fillStyle = 'rgba(30,24,80,' + (0.12 + 0.2 * p) + ')';
+    c.beginPath(); c.ellipse(0, 0, 16 + p * 8, 6 + p * 3, 0, 0, TAU); c.fill(); c.beginPath(); c.moveTo(-4, 0); c.lineTo(-14, -26 - p * 10); c.lineTo(8, -4); c.closePath(); c.fill(); c.beginPath(); c.moveTo(-4, 0); c.lineTo(-14, 26 + p * 10); c.lineTo(8, 4); c.closePath(); c.fill(); c.restore(); } }; }
 Object.assign(SAGA_PROP, {
   pod(c, p, x, y, t) {
     if (p.gone > 0) { ell(c, x, y, 8, 3, 'rgba(15,31,41,.25)'); if (p.gone < 2) circ(c, x, y - 3, 3 * (1 - p.gone / 2), '#7fae62'); return; }
@@ -314,7 +321,8 @@ Object.assign(SAGA_PROP, {
 // A stairwell is built of stone: its kerb and back wall stop you, and the only way onto the steps is from the south.
 { const rb0 = resolveBody; resolveBody = function (e, r, fly) {
   let hit = rb0(e, r, fly); if (fly || !W.props) return hit;
-  for (const L of LABS) { const m = L.mouth; if (!m || !(S && S.flags[L.id])) continue; const x = m[0] * TILE, cy = m[1] * TILE - 6; if (Math.abs(e.x - x) > 60 || Math.abs(e.y - cy) > 60) continue;
+  const wells = LABS.filter((L) => L.mouth && S && S.flags[L.id]).map((L) => [L.mouth[0] * TILE, L.mouth[1] * TILE]); for (const q of W.props) if (q.kind === 'zdoor' && q.well) wells.push([q.x, q.y]);
+  for (const [x, wy] of wells) { const cy = wy - 6; if (Math.abs(e.x - x) > 60 || Math.abs(e.y - cy) > 60) continue;
     for (const q of [[x - 31, cy - 24, x - 22, cy + 19], [x + 22, cy - 24, x + 31, cy + 19], [x - 31, cy - 24, x + 31, cy - 2]]) {
       const px = clamp(e.x, q[0], q[2]), py = clamp(e.y, q[1], q[3]), dx = e.x - px, dy = e.y - py, d2 = dx * dx + dy * dy; if (d2 >= r * r) continue; hit = true;
       if (d2 > 0.0001) { const d = Math.sqrt(d2); e.x += (dx / d) * (r - d); e.y += (dy / d) * (r - d); }
@@ -322,9 +330,9 @@ Object.assign(SAGA_PROP, {
     } }
   return hit; }; }
 { const z0 = SAGA_PROP.zdoor; SAGA_PROP.zdoor = (c, p, x, y, t) => {
-  if (p.lab === undefined || p.look === 'path') return z0(c, p, x, y, t);
+  if ((p.lab === undefined && !p.well) || p.look === 'path') return z0(c, p, x, y, t);
   if (p.hid && !(S && S.flags[p.need])) return;
-  if (p.look === 'mouth') { // a stairwell built into the ground: a kerb of fitted blocks, and stone steps going down north into the dark
+  if (p.look === 'mouth' || p.well) { // a stairwell built into the ground: a kerb of fitted blocks, and stone steps going down north into the dark
     const cy = y - 6, R = lvPal(Math.floor(x / TILE), Math.floor(y / TILE)), ink = (a) => 'rgba(' + R.ink + ',' + a + ')';
     const X0 = x - 31, X1 = x + 31, Y0 = cy - 24, Y1 = cy + 19, ix0 = x - 22, ix1 = x + 22, iy0 = cy - 16, iy1 = cy + 13;
     c.fillStyle = ink(0.28); c.beginPath(); c.ellipse(x + 8, Y1 + 5, 36, 7, 0, 0, TAU); c.fill(); c.fillRect(X1, Y0 + 6, 7, Y1 - Y0); // the kerb's own shadow, down and to the right
@@ -360,4 +368,9 @@ Object.assign(SAGA_PROP, {
   rrect(c, x - 19, y - 34, 38, 38, [18, 18, 2, 2], 'rgba(15,31,41,.55)'); rrect(c, x - 14, y - 28, 28, 32, [14, 14, 0, 0], '#060c10'); if (Math.sin(t * 2 + x) > 0.6) circ(c, x + Math.sin(t) * 5, y - 12, 1.5, 'rgba(255,255,255,.5)'); // an opening: black, so you cannot see what waits inside
 }; }
 
-function labApart(c) { const a = labArea(P.x, P.y); return a !== null && a !== labArea(c.x, c.y); }
+function labApart(c) { if (c.type === 'hawk' && inArena(LABS[4])) return false; const a = labArea(P.x, P.y); return a !== null && a !== labArea(c.x, c.y); }
+
+// The Abyssal Kraken: in deep water its hide sheds most of a blow. Stranded by an open drain, it takes the whole of it.
+{ const dk = damageCreature; damageCreature = function (c, dmg, dx, dy) {
+  if (c && c.type === 'abyss' && !c.dead && !(c.strand > 0)) { dmg = Math.max(1, Math.round(dmg * 0.3)); if (!(c.slickT > Game.time)) { c.slickT = Game.time + 0.9; floatText('slick', c.x, c.y - 56, '#9fd8e0'); } }
+  return dk(c, dmg, dx, dy); }; }

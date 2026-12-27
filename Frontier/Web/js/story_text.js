@@ -79,7 +79,7 @@ const STORY = { keys: [] };
     ironjaw: 'A giant snapper that lives on an island of iron. Its bite ring is wide. Step out, then strike while it is up.',
     treant: 'A giant living tree. Its roots come up where you stand, and it throws rings of thorns.',
     centi: 'Its armor blocks every blade. Light a bomb pod and lead it over the blast, then strike while the armor is off.',
-    abyss: 'Its arms hit the ground where you are and where you are going. Hit the head when it rises at the edge of the island.',
+    abyss: 'Its wet hide turns most of a sword blow. Open one of the three drains. The pool drops and the head is stranded beside that drain. Hit it then.',
     yeti: 'It swings its club three times in a row. Roll out of each ring, then strike while it catches its breath.',
   };
   Object.keys(beast).forEach((k) => { if (CREATURES[k]) CREATURES[k].note = beast[k]; });

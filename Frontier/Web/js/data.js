@@ -3,7 +3,7 @@
    landmark or lore note by adding a row; the systems read these tables. */
 
 // The overworld is the first OVER_H rows. Below it is solid rock that caves are cut into; you reach them through cave mouths.
-const TILE = 32, MAP_W = 176, OVER_H = 116, MAP_H = 420;
+const TILE = 32, MAP_W = 176, OVER_H = 116, MAP_H = 680;
 const SAVE_KEY = 'frontier.save.v3';
 const CAMP = { x: 34, y: 53, safe: 11 }; // tile coords, safe radius in tiles
 

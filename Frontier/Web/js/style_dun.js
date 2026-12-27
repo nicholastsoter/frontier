@@ -709,7 +709,34 @@ function dPost2(c, x0, y0, vw, vh, t) { // over everything that moves
   const e = 0.6;
   if (by0 > y0) c.fillRect(x0 - 2, y0 - 2, vw + 4, by0 - y0 + 2 + e); if (by1 < y1) c.fillRect(x0 - 2, by1 - e, vw + 4, y1 - by1 + 4);
   if (bx0 > x0) c.fillRect(x0 - 2, y0 - 2, bx0 - x0 + 2 + e, vh + 4); if (bx1 < x1) c.fillRect(bx1 - e, y0 - 2, x1 - bx1 + 4, vh + 4);
-  if (v.L.i === 4) dClouds(c, x0, y0, vw, vh, t, bx0, by0, bx1, by1);
+  if (v.L.i === 4) { dSkyUnder(c, x0, y0, vw, vh, t, bx0, by0, bx1, by1); dClouds(c, x0, y0, vw, vh, t, bx0, by0, bx1, by1); }
+}
+/** What hangs below a room of the sky dungeon: the thick foundation of the hall, the raw rock of the island under it,
+    and far beneath that a floor of cloud with other islands on it. Without this the room looks cut out of blank blue. */
+function dSkyUnder(c, x0, y0, vw, vh, t, bx0, by0, bx1, by1) {
+  const y1 = y0 + vh; if (by1 >= y1) return;
+  c.save(); c.beginPath(); c.rect(x0 - 2, by1 - 28, vw + 4, y1 - by1 + 32); c.clip();
+  // the air deepens with distance
+  c.fillStyle = dGrad(c, 0, by1, 0, by1 + 420, [[0, 'rgba(70,96,176,0)'], [0.5, 'rgba(60,84,160,.42)'], [1, 'rgba(48,66,138,.7)']]); c.fillRect(x0 - 2, by1, vw + 4, y1 - by1 + 4);
+  // far below: a floor of cloud, and small islands standing in it
+  const fy = by1 + 210;
+  for (let k = 0; k < 7; k++) { const w = 150 + (k % 3) * 70, sx = bx0 - 200 + ((k * 211 + t * (1.2 + (k % 3) * 0.5)) % (bx1 - bx0 + 400)), sy = fy + 24 + (k % 4) * 34; lvSoft(c, sx, sy, w, 20 + (k % 3) * 7, 'rgba(236,242,255,' + (0.5 - (k % 4) * 0.07) + ')'); }
+  for (const [fx, w, hgt] of [[0.14, 46, 20], [0.52, 30, 14], [0.83, 58, 24]]) { const ix = bx0 + (bx1 - bx0) * fx, iy = fy + 6;
+    c.fillStyle = 'rgba(86,104,160,.8)'; c.beginPath(); c.moveTo(ix - w / 2, iy); c.lineTo(ix + w / 2, iy); c.lineTo(ix + w * 0.16, iy + hgt); c.lineTo(ix - w * 0.1, iy + hgt * 0.8); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(150,196,150,.85)'; c.fillRect(ix - w / 2, iy - 3, w, 3.4); c.fillStyle = 'rgba(232,240,255,.8)'; c.fillRect(ix - w / 2, iy - 3, w, 1); }
+  for (let k = 0; k < 6; k++) { const w = 220 + (k % 3) * 90, sx = bx0 - 260 + ((k * 157 + t * (2 + (k % 2))) % (bx1 - bx0 + 520)), sy = fy + 52 + (k % 3) * 46; lvSoft(c, sx, sy, w, 30 + (k % 3) * 8, 'rgba(244,247,255,.62)'); }
+  // the island's own underside: a band of foundation stone, then rough rock hanging in points
+  const a = bx0 + 8, b = bx1 - 8, top = by1 - 27;
+  c.fillStyle = dGrad(c, 0, top, 0, top + 30, [[0, '#c9cde6'], [1, '#9aa0cc']]); c.fillRect(a, top, b - a, 30);
+  c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(a, top, b - a, 1.6); c.fillStyle = '#d9b256'; c.fillRect(a, top + 6, b - a, 1.8); c.fillStyle = 'rgba(60,66,128,.4)';
+  for (let x = a + 18; x < b; x += 34) { c.fillRect(x, top + 8, 1.2, 10); c.fillRect(x + 17, top + 18, 1.2, 12); } c.fillRect(a, top + 18, b - a, 1.2);
+  c.fillStyle = 'rgba(40,46,104,.35)'; c.fillRect(a, top + 30, b - a, 5);
+  c.beginPath(); c.moveTo(a, top + 30);
+  for (let x = a, n = 0; x < b; n++) { const w = 26 + hash2(n, 7, 91) * 44, d = 26 + hash2(n, 3, 92) * 74 * (0.55 + 0.45 * Math.sin(((x - a) / (b - a)) * Math.PI)); c.lineTo(x + w * 0.5, top + 30 + d); x = Math.min(b, x + w); c.lineTo(x, top + 34 + hash2(n, 5, 93) * 10); }
+  c.lineTo(b, top + 30); c.closePath(); c.fillStyle = dGrad(c, 0, top + 30, 0, top + 130, [[0, '#8e90c2'], [0.5, '#70729f'], [1, '#56587f']]); c.fill();
+  c.save(); c.clip(); c.strokeStyle = 'rgba(36,38,84,.32)'; c.lineWidth = 1.2; for (let x = a - 40; x < b; x += 23) { c.beginPath(); c.moveTo(x, top + 30); c.lineTo(x + 30, top + 130); c.stroke(); }
+  c.fillStyle = 'rgba(255,255,255,.16)'; for (let x = a; x < b; x += 61) c.fillRect(x, top + 36 + ((x * 7) % 19), 22, 2); c.restore();
+  c.restore();
 }
 function dClouds(c, x0, y0, vw, vh, t, bx0, by0, bx1, by1) { // slow cloud banks round the edge of the sky rooms
   const a = bx0 + 24, b = by0 + 24, d = bx1 - 24, e = by1 - 18; c.save(); c.beginPath(); c.rect(x0, y0, vw, vh); c.rect(a, b, d - a, e - b); c.clip('evenodd');
@@ -737,14 +764,14 @@ function dTorch(c, i, x, y, t) {
   const sg = sagaGroundFx; sagaGroundFx = function (c, tx0, ty0, tx1, ty1, t) { if (DS.now) { dPre(c, t); return; } sg(c, tx0, ty0, tx1, ty1, t); const L = Game.mode === 'play' && S && P.y > 267 * TILE && P.x > 121 * TILE && labOf(); if (L) dArenaTorches(L).forEach(([x, y], n) => dTorch(c, L.i, x, y, t + n * 2.3)); };
   const lm = labMask; labMask = function (c, x0, y0, vw, vh) { if (DS.now) return dPost2(c, x0, y0, vw, vh, Game.time); lm(c, x0, y0, vw, vh); };
   const rn = render; render = function (dt) { // only what belongs to the rooms in view is handed to the renderer
-    if (Game.mode === 'play' && P.y > 267 * TILE && P.x >= 121 * TILE) { // chunks can span two dungeons: only the arena you are in is painted, and old ones are dropped when that changes
+    if (Game.mode === 'play' && P.y > 267 * TILE && P.y < 420 * TILE && P.x >= 121 * TILE) { // chunks can span two dungeons: only the arena you are in is painted, and old ones are dropped when that changes
       const b = Math.floor((P.y / TILE - 267) / 30); if (b !== DS.arBand) { DS.arBand = b; for (const k of [...chunks.keys()]) { const [cx, cy] = k.split(','); if (cx * CH >= 120 && cy * CH >= 264) chunks.delete(k); } } }
     const v = dLink(); if (!v) { DS.now = null; return rn(dt); } const keep = W.props; DS.now = v; W.props = keep.filter((p) => p.y > 267 * TILE && dSeen(p)).concat(DS.blk.filter(dSeen)); try { rn(dt); } finally { W.props = keep; } dAhead(); };
-  const dp = drawProp; drawProp = function (c, p) { if (DS.now && !dSeen(p)) return; if (p.y > 267 * TILE) { if (p.kind === 'chest') return dChest(c, p, p.x, p.y, Game.time); if (p.kind === 'sign') return dSign(c, p, p.x, p.y); } dp(c, p); };
+  const dp = drawProp; drawProp = function (c, p) { if (DS.now && p.y > OVER_H * TILE && !dSeen(p)) return; if (p.y > 267 * TILE && p.y < 420 * TILE) { if (p.kind === 'chest') return dChest(c, p, p.x, p.y, Game.time); if (p.kind === 'sign') return dSign(c, p, p.x, p.y); } dp(c, p); };
   // what stands in a room you are not in stays out of sight: no creature and no attack warning shows through the dark
-  { const dtl = drawTelegraph; drawTelegraph = function (c, e) { if (DS.now && !dSeen(e)) return; return dtl(c, e); }; }
+  { const dtl = drawTelegraph; drawTelegraph = function (c, e) { if (DS.now && e.y > OVER_H * TILE && !dSeen(e)) return; return dtl(c, e); }; }
   const dc = drawCreature; drawCreature = function (c, e) {
-    if (DS.now && !dSeen(e)) return;
+    if (DS.now && e.y > OVER_H * TILE && !dSeen(e)) return;
     const f = DBOSS[e.type]; if (!f) return dc(c, e); const t = e.anim, x = e.x, y = e.y, face = e.dx >= 0 ? 1 : -1; if (f.ground && f.ground(c, e, x, y, t) === false) return;
     if (f.live) { c.save(); f.live(c, e, x, y, t, e.flash > 0); c.restore(); return; }
     const R = 132, up = 172 + (e.air || 0), dn = 70, sc = Math.min(2, Math.max(1, c.getTransform().a)), px = Math.ceil(R * 2 * sc), ph = Math.ceil((up + dn) * sc), b = DS.boss || (DS.boss = document.createElement('canvas')); if (b.width !== px || b.height !== ph) { b.width = px; b.height = ph; } const o = b.getContext('2d'), x0 = x - R, y0 = y - up;
@@ -755,7 +782,7 @@ function dTorch(c, i, x, y, t) {
   const dg = drawGroundTile; drawGroundTile = function (c, x, y) { const i = x < 121 ? dunBandOf(x, y) : -1; if (i < 0) return dg(c, x, y); dRect(c, x * TILE, y * TILE, TILE + 0.5, TILE + 0.5, DTH[i].void); };
   const gc = getChunk; getChunk = function (cx, cy) { const fresh = cx * CH >= 120 && cy * CH >= 264 && !chunks.has(cx + ',' + cy), cv = gc(cx, cy); if (fresh) dArenaChunk(cv, cx, cy); return cv; };
   // the iron gate posts of old are gone from dungeon doorways; the doors above replace them
-  let seen = false; const bs = buildSprites; buildSprites = function () { bs(); if (!seen) { seen = true; const d9 = drawCreature; drawCreature = function (c, e) { if (!DS.now || dSeen(e)) d9(c, e); }; } Spr.bio = Spr.bio || {}; const blank = document.createElement('canvas'); blank.width = blank.height = 1; for (let b = B.L0; b <= B.L4; b++) { Spr.bio[b] = Spr.bio[b] || {}; Spr.bio[b][O.GATE] = [{ cv: blank, w: 1, h: 1, ax: 0, ay: 0 }]; } };
+  let seen = false; const bs = buildSprites; buildSprites = function () { bs(); if (!seen) { seen = true; const d9 = drawCreature; drawCreature = function (c, e) { if (!DS.now || e.y <= OVER_H * TILE || dSeen(e)) d9(c, e); }; } Spr.bio = Spr.bio || {}; const blank = document.createElement('canvas'); blank.width = blank.height = 1; for (let b = B.L0; b <= B.L4; b++) { Spr.bio[b] = Spr.bio[b] || {}; Spr.bio[b][O.GATE] = [{ cv: blank, w: 1, h: 1, ax: 0, ay: 0 }]; } };
   // torchlight cuts real holes in the dark
   const dl = drawLight; drawLight = function (x0, y0, s) {
     const v = DS.now; if (!v || !v.main) return dl(x0, y0, s);

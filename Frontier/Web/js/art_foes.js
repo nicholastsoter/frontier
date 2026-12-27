@@ -783,7 +783,7 @@ const ART_FOES = {}, ART_GROUND = G;
       });
     });
   };
-  ART_FOES.crab = ART_FOES.crabking = ART_FOES.sentry = crab;
+  ART_FOES.crab = ART_FOES.crabking = crab; ART_FOES.frame = frame; // the Crystal Sentry is drawn in style_sky.js with this frame
 
   // ---------- Bats ----------
   const BAT = {

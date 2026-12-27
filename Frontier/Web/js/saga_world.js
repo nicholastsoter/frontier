@@ -197,25 +197,7 @@ function genSaga(clearCircle, carve, guards) {
   door(44.5, 64.0, { look: 'cliff', r: 26, crag: 1, act: 'Enter the pass', to: [157.5, 192.4], zone: 'pass', need: 'stolen', deny: ['Fresh rockfall blocks Hollow Pass. Your friends must have carried you out just before it came down.'], title: 'Hollow Pass', sub: 'Where it began' });
 
   // ===== The Sky Islands =====
-  rect(6, 164, 77, 207, G.VOID, B.SKY);
-  const isle = (cx, cy, r) => { disc(cx, cy, r, G.GRASS, B.SKY, 1.4); for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r); x <= cx + r; x++) { const i = ti(x, y); if (W.ground[i] === G.GRASS && W.biome[i] === B.SKY && hash2(x, y, 9) < 0.14 && dist(x + 0.5, y + 0.5, cx, cy) > 2.2) W.obj[i] = O.TALLGRASS; } };
-  const span = (a, b) => road(a[0], a[1], b[0], b[1], G.CLOUD, B.SKY);
-  const I = { a: [16, 200], rest: [30, 196], garden: [30, 180], step: [46, 198], roost: [58, 190], spire: [46, 178], stone: [64, 174] };
-  [[I.a, I.rest], [I.rest, I.garden], [I.rest, I.step], [I.step, I.roost], [I.garden, I.spire], [I.spire, I.stone], [I.roost, I.stone]].forEach(([a, b]) => span(a, b));
-  isle(16.5, 200.5, 4.3); isle(30.5, 196.5, 5.4); isle(30.5, 180.5, 5.4); isle(46.5, 198.5, 4.4); isle(58.5, 190.5, 5.8); isle(46.5, 178.5, 4.8); disc(64.5, 174.5, 6.6, G.STONE, B.SKY);
-  door(16.5, 203.0, { look: 'stair', act: 'Climb down', to: [124.5, 16.4], zone: null });
-  addProp('campfire', 30.5, 196.0, { r: 12, act: 'Rest', fire: 'sky', zone: 'sky' });
-  addProp('npc', 33.4, 197.6, { r: 9, who: 'cirrus', act: 'Talk' });
-  [[27, 199], [34, 193], [28, 183], [33, 178], [61, 188], [44, 181], [49, 200]].forEach(([x, y], n) => addProp('crystal', x + 0.5, y + 0.6, { r: 9, v: n }));
-  chest(30.5, 179.4, { key: 'sky', quiver: 10, xp: 30 }, { guard: 'garden' });
-  [[28, 181], [33, 181], [30, 183]].forEach(([x, y]) => spawn('sentry', x, y, 'garden'));
-  chest(58.5, 189.0, { key: 'sky', heart: 1, xp: 30 }, { guard: 'roost' });
-  spawn('owl', 58, 192, 'roost');
-  chest(46.5, 177.6, { key: 'sky', marks: 60, xp: 30 }, { lock: 'stormDown', lockMsg: 'Lightning crawls over the lid. The three Stormcallers on the rocks around this island are holding it shut. Only an arrow can reach them.' });
-  [[40, 172], [53, 172], [46, 170]].forEach(([x, y]) => { disc(x + 0.5, y + 0.5, 1.2, G.STONE, B.SKY); spawn('caller', x, y, 'spire'); });
-  [[46, 196], [48, 199], [38, 197], [24, 198], [38, 179]].forEach(([x, y]) => spawn('sprite', x, y));
-  spawn('sentry', 53, 194); spawn('sentry', 56, 181);
-  addProp('sstone', 64.5, 172.6, { r: 14, act: 'Touch', sid: 'sky' });
+  skyGround(); // sky_isles.js lays out the whole zone
 
   // ===== The Guardians' Vault: a hub and five halls, one for each tool =====
   rect(84, 164, 135, 205, G.ROCK, B.VAULT);
@@ -275,6 +257,6 @@ function genSaga(clearCircle, carve, guards) {
   [[98, 248], [111, 240], [125, 241], [138, 240], [138, 228], [143, 221]].forEach(([x, y]) => spawn('shade', x, y));
 
   // The Sleeper's Door in the mountains: behind it, a stair into the sky
-  door(124.5, 15.4, { look: 'stair', act: 'Climb the stair', to: [16.5, 201.0], zone: 'sky', need: 'mountDone', deny: ["The Sleeper's Door is shut. Whatever the White Alpha guards, it guards this too."], title: 'The Sky Islands', sub: 'Above the clouds' });
+  door(124.5, 15.4, { look: 'stair', act: 'Climb the stair', to: SKY_AT.arrive.slice(), zone: 'sky', need: 'mountDone', deny: ["The Sleeper's Door is shut. Whatever the White Alpha guards, it guards this too."], title: 'The Sky Islands', sub: 'Above the clouds' });
   genLabs(); // the five labyrinths under the Stones (saga_labs.js). Added last so older saves keep their chest ids.
 }

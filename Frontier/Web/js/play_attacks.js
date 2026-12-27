@@ -59,7 +59,7 @@ function atkWall(x, y) {
   const g = W.ground[ti(tx, ty)], o = W.obj[ti(tx, ty)];
   return g === G.CLIFF || g === G.ROCK || g === G.LWALL || o === O.WALL || o === O.HEDGE || o === O.GATE || o === O.BRAMBLE || !!blockAt(tx, ty);
 }
-const atkTop = (x, y) => (y < OVER_H * TILE ? lvOf(Math.floor(x / TILE), Math.floor(y / TILE)) + (faceAt(Math.floor(x / TILE), Math.floor(y / TILE)) ? 1 : 0) : 0);
+const atkTop = (x, y) => (y < OVER_H * TILE || y >= MT.zy * TILE ? lvOf(Math.floor(x / TILE), Math.floor(y / TILE)) + (faceAt(Math.floor(x / TILE), Math.floor(y / TILE)) ? 1 : 0) : 0);
 /** How far a straight line gets from (x, y) before rock or higher ground stops it. */
 function atkRay(x, y, a, max) {
   const top = atkTop(x, y), cx = Math.cos(a), cy = Math.sin(a);

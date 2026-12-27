@@ -41,19 +41,19 @@ const DUN = [
       H: { at: [2, 1], p: 'open', foes: ['scarab', 'scarab'] },
       G: { at: [1, 1], p: 'dots', foes: ['dustdevil', 'scarab'], chest: [{ r: 'map' }] },
       F: { at: [0, 1], p: 'pillars', fight: 1, foes: ['scarab', 'scarab', 'urn', 'dustdevil'], chest: [{ r: 'key', need: { clear: 1 } }] },
-      L: { at: [1, 2], p: 'halls', foes: ['urn', 'urn'], sign: ['The sluice wheel is past the first locked door. High sand opens the way north. Low sand opens the way east.'] },
+      L: { at: [1, 2], p: 'halls', foes: ['urn', 'urn'], sign: ['The sluice wheel is past the first locked door. High sand opens the way north. Low sand opens the way west.'] },
       I: { at: [3, 1], p: 'ring', sw: 1, foes: ['skitter'] },
       M: { at: [3, 2], p: 'dots', foes: ['dustdevil', 'dustdevil'], chest: [{ r: 'comp' }] },
       Q: { at: [4, 2], p: 'pits', fight: 1, foes: ['scarab', 'scarab', 'golem', 'urn'], chest: [{ r: 'key', need: { clear: 1 } }] },
       C: { at: [2, 0], p: 'halls', trap: 1, foes: ['scarab'] },
       D: { at: [3, 0], p: 'pillars', foes: ['golem', 'dustdevil', 'urn'] },
       N: { at: [4, 0], p: 'open', mini: 'colossus', chest: [{ r: 'tool', need: { clear: 1 } }] },
-      J: { at: [4, 1], p: 'pits', trap: 1, foes: ['urn'], chest: [{ r: 'key' }] },
-      O: { at: [5, 1], p: 'dots', foes: ['golem', 'scarab', 'scarab'], chest: [{ r: 'bkey', need: { st: 1, tool: 1 } }] },
+      J: { at: [4, 1], p: 'pits', trap: 1, foes: ['urn', 'scarab'], chest: [{ r: 'gold', n: 30 }] },
+      O: { at: [5, 1], p: 'dots', foes: ['golem', 'scarab', 'scarab'], chest: [{ r: 'gold', n: 40, need: { st: 1 } }], sign: ['The last door is ahead. Its key and the Boss Key are not kept near it.', 'Go back east. Cracked walls hide the old vaults.'] },
       Z: { at: [5, 0], p: 'open', boss: 1 },
       B: { at: [1, 0], p: 'pillars', foes: ['dustdevil', 'urn'], chest: [{ r: 'gold', n: 30 }] },
-      A: { at: [0, 0], p: 'pits', fight: 1, foes: ['golem', 'golem', 'scarab'], chest: [{ r: 'gold', n: 40, need: { clear: 1 } }] },
-      K: { at: [0, 2], p: 'open', foes: ['lurker', 'lurker'], chest: [{ r: 'gold', n: 30, need: { dark: 1 } }] },
+      A: { at: [0, 0], p: 'pits', fight: 1, foes: ['golem', 'golem', 'scarab', 'dustdevil'], chest: [{ r: 'bkey', need: { clear: 1 } }] },
+      K: { at: [0, 2], p: 'open', foes: ['lurker', 'lurker', 'lurker'], chest: [{ r: 'key', need: { dark: 1 } }] },
     },
     doors: ['EHo', 'HGo', 'GFo', 'GLo', 'LEo', 'HIk', 'IMo', 'HC1', 'MQ0', 'CDo', 'DNk', 'NJs', 'IJt', 'JOo', 'OZk', 'CBt', 'BAo', 'FKt'],
   },
@@ -74,12 +74,12 @@ const DUN = [
       D: { at: [3, 0], p: 'halls', trap: 1, foes: ['deckhand', 'harpooner'] },
       N: { at: [4, 0], p: 'open', mini: 'admiral', chest: [{ r: 'tool', need: { clear: 1 } }] },
       P: { at: [5, 0], p: 'pits', fight: 1, foes: ['deckhand', 'deckhand', 'harpooner', 'shellback'], chest: [{ r: 'gold', n: 40, need: { clear: 1 } }] },
-      O: { at: [5, 1], p: 'pool', foes: ['leech', 'leech', 'angler'], chest: [{ r: 'key', need: { st: 2 } }] },
-      R: { at: [6, 1], p: 'dots', foes: ['shellback', 'angler'], chest: [{ r: 'bkey', need: { tool: 1 } }] },
+      O: { at: [5, 1], p: 'pool', foes: ['leech', 'leech', 'angler'], chest: [{ r: 'gold', n: 35, need: { st: 2 } }] },
+      R: { at: [6, 1], p: 'dots', foes: ['shellback', 'angler', 'jelly'], chest: [{ r: 'gold', n: 40 }], sign: ['The last door is ahead. Its key and the Boss Key are not kept near it.', 'Go back west. The flooded passages lead to the old vaults.'] },
       Z: { at: [6, 0], p: 'open', boss: 1 },
       B: { at: [1, 0], p: 'pillars', foes: ['chestcrab', 'jelly'], chest: [{ r: 'gold', n: 35 }] },
-      A: { at: [0, 0], p: 'pool', foes: ['leech', 'leech', 'leech'], chest: [{ r: 'gold', n: 45, need: { dark: 1 } }] },
-      K: { at: [0, 2], p: 'pillars', foes: ['lurker', 'chestcrab'], chest: [{ r: 'gold', n: 35 }] },
+      A: { at: [0, 0], p: 'pool', fight: 1, foes: ['leech', 'leech', 'shellback', 'angler'], chest: [{ r: 'bkey', need: { clear: 1 } }] },
+      K: { at: [0, 2], p: 'pillars', foes: ['lurker', 'lurker', 'chestcrab'], chest: [{ r: 'key', need: { dark: 1 } }] },
     },
     doors: ['EHo', 'HGo', 'GFo', 'GLo', 'LEo', 'HIk', 'IMo', 'HC2', 'IJ0', 'MQ1', 'CDo', 'DNk', 'NPo', 'POs', 'JOt', 'ORo', 'RZk', 'CBt', 'BAo', 'LKt'],
   },
@@ -91,7 +91,7 @@ const DUN = [
       H: { at: [2, 1], p: 'open', foes: ['frostimp', 'roller'] },
       G: { at: [1, 1], p: 'ice', foes: ['frostimp', 'frostimp'], chest: [{ r: 'map', at: 'n' }] },
       F: { at: [0, 1], p: 'pillars', fight: 1, foes: ['roller', 'roller', 'wraith', 'frostimp'], chest: [{ r: 'key', need: { clear: 1 } }] },
-      A: { at: [0, 0], p: 'ice', foes: ['wraith'], chest: [{ r: 'gold', n: 40, at: 'n' }] },
+      A: { at: [0, 0], p: 'ice', foes: ['wraith', 'frostimp'], chest: [{ r: 'key', at: 'n' }] },
       L: { at: [1, 2], p: 'dots', foes: ['icebat', 'icebat'], sign: ['Cold: the ice bridges hold and the ice walls stand. Hot: both are gone.'] },
       I: { at: [3, 1], p: 'ring', sw: 1, foes: ['wolf'] },
       M: { at: [3, 2], p: 'dots', foes: ['wraith', 'frostimp'], chest: [{ r: 'comp' }] },
@@ -100,16 +100,16 @@ const DUN = [
       D: { at: [3, 0], p: 'halls', trap: 1, foes: ['ram', 'frostimp'] },
       N: { at: [4, 0], p: 'open', mini: 'snowowl', chest: [{ r: 'tool', need: { clear: 1 } }] },
       J: { at: [4, 1], p: 'pits', fight: 1, foes: ['ram', 'wraith', 'wraith', 'frostimp'], chest: [{ r: 'gold', n: 40, need: { clear: 1 } }] },
-      O: { at: [5, 1], p: 'ring', sw: 1, foes: ['roller'], chest: [{ r: 'key' }] },
-      P: { at: [5, 0], p: 'pillars', foes: ['lurker', 'wraith', 'wraith'], chest: [{ r: 'bkey', need: { tool: 1 } }] },
+      O: { at: [5, 1], p: 'pillars', foes: ['roller', 'frostimp'], chest: [{ r: 'gold', n: 40 }] },
+      P: { at: [5, 0], p: 'ring', sw: 1, foes: ['wraith'] },
       R: { at: [6, 1], p: 'halls', trap: 1, foes: ['roller', 'frostimp', 'frostimp'] },
       Z: { at: [6, 0], p: 'open', boss: 1 },
       S: { at: [5, 2], p: 'ice', foes: ['icebat', 'icebat', 'wraith'], chest: [{ r: 'gold', n: 40, at: 'n' }] },
-      T: { at: [6, 2], p: 'pits', fight: 1, foes: ['ram', 'ram', 'wolf', 'wolf'], chest: [{ r: 'gold', n: 60, need: { clear: 1 } }] },
-      B: { at: [1, 0], p: 'pillars', foes: ['frostimp', 'roller'], chest: [{ r: 'gold', n: 40 }] },
-      K: { at: [0, 2], p: 'open', foes: ['lurker', 'lurker'], chest: [{ r: 'gold', n: 40, need: { dark: 1 } }] },
+      T: { at: [6, 2], p: 'pits', fight: 1, foes: ['ram', 'ram', 'wolf', 'wolf'], chest: [{ r: 'bkey', need: { clear: 1 } }] },
+      B: { at: [1, 0], p: 'pillars', foes: ['frostimp', 'roller'] },
+      K: { at: [0, 2], p: 'open', foes: ['lurker', 'lurker'], chest: [{ r: 'key', need: { dark: 1 } }] },
     },
-    doors: ['EHo', 'HGo', 'GFo', 'FAo', 'GLo', 'LEo', 'HIk', 'IMo', 'MQ0', 'HC1', 'CDo', 'DNk', 'NJs', 'IJt', 'JOo', 'OP1', 'ORo', 'RZk', 'QSt', 'STo', 'CBt', 'LKt'],
+    doors: ['EHo', 'HGo', 'GFo', 'BAo', 'GLo', 'LEo', 'HIk', 'IMo', 'MQ0', 'HC1', 'CDo', 'DNk', 'NJs', 'IJt', 'JO0', 'OPk', 'ORk', 'RZ1', 'QSt', 'STo', 'CBt', 'LKt'],
   },
   { // ---------- 5. The Cloud Maze: bells that call cloud bridges into being and send others away
     tool: 'glider', sw: 'Ring the sky bell', stMsg: ['The bell rings. Some cloud bridges thin to nothing, and new ones gather.', 'The bell rings again, and the bridges change back.'],
@@ -120,7 +120,7 @@ const DUN = [
       G: { at: [1, 1], p: 'dots', foes: ['talon', 'zephyr'], chest: [{ r: 'map' }] },
       F: { at: [0, 1], p: 'pillars', fight: 1, foes: ['talon', 'talon', 'zephyr', 'thunderhead'], chest: [{ r: 'key', need: { clear: 1 } }] },
       A: { at: [0, 0], p: 'pits', foes: ['sentry', 'zephyr'], chest: [{ r: 'gold', n: 50 }] },
-      L: { at: [1, 2], p: 'dots', foes: ['sprite', 'sprite'], sign: ['One ring: the bridge north of the first hall. Two rings: the bridge east of the map room. The bell is behind the first lock.'] },
+      L: { at: [1, 2], p: 'dots', foes: ['sprite', 'sprite'], sign: ['One ring: the bridge north of the first hall. Two rings: the bridge west of the map room. The bell is behind the first lock.'] },
       I: { at: [3, 1], p: 'ring', sw: 1, foes: ['sentry'] },
       M: { at: [3, 2], p: 'dots', foes: ['thunderhead', 'zephyr'], chest: [{ r: 'comp' }] },
       Q: { at: [4, 2], p: 'pits', fight: 1, foes: ['talon', 'talon', 'thunderhead', 'sentry'], chest: [{ r: 'key', need: { clear: 1 } }] },
@@ -142,6 +142,10 @@ const DUN = [
     doors: ['EHo', 'HGo', 'GFo', 'FAo', 'GLo', 'LEo', 'HIk', 'IMo', 'MQ0', 'QSo', 'HC1', 'CDo', 'DNk', 'NJs', 'IJt', 'JOo', 'OP1', 'PUo', 'ORo', 'RVo', 'VZk', 'STt', 'CBt', 'LKt'],
   },
 ];
+// Each dungeon is laid out facing a different way, so the entrance, the furnace or valve room and the boss are never in the same corner twice.
+const DUN_FLIP = ['', 'x', 'y', 'xy', 'x'];
+DUN.forEach((D, n) => { const f = DUN_FLIP[n] || '', ids = Object.keys(D.rooms), mx = Math.max(...ids.map((k) => D.rooms[k].at[0])), my = Math.max(...ids.map((k) => D.rooms[k].at[1]));
+  ids.forEach((k) => { const at = D.rooms[k].at; D.rooms[k].at = [f.includes('x') ? mx - at[0] : at[0], f.includes('y') ? my - at[1] : at[1]]; }); });
 DUN.forEach((D) => { D.states = D.states || 2; D.doors = D.doors.map((s, n) => ({ a: s[0], b: s[1], t: s[2], n })); Object.keys(D.rooms).forEach((id, k) => { D.rooms[id].id = id; D.rooms[id].k = k; }); });
 
 /* The proof. Walks every state the player can get the dungeon into (which locked doors they chose to open, what they
@@ -326,7 +330,11 @@ function dunInteract(p) {
     const c = creatures.find((q) => q.type === L.boss && !q.dead); if (!c) return true;
     p.until = Game.time + 14; sfx('solve'); shake(7); burst(p.x, p.y - 10, '#ffe27a', 22, 170, 4); ringFx(p.x, p.y, 70, 'rgba(255,226,122,.8)', 0.4);
     if (L.i === 0) { damageCreature(c, 12, 0, -1); floatText('Its roots are cut!', c.x, c.y - 50, '#ffe27a'); }
-    else if (L.i === 2) { c.state = 'up'; c.t = 5; c.fired = 0; floatText('The pool drains!', c.x, c.y - 50, '#ffe27a'); }
+    else if (L.i === 2) { // the pool drops and leaves the head stranded on the rocks beside this drain: the only time a sword bites deep
+      const cx = L.ax * TILE, cy = L.ay * TILE, a = Math.atan2(p.y - cy, p.x - cx);
+      Saga.strikes.forEach((q) => { q.t = Math.min(q.t, 0); }); burst(c.x, c.y, '#74c7cc', 24, 150, 4);
+      c.x = cx + Math.cos(a) * 6.3 * TILE; c.y = cy + Math.sin(a) * 6.3 * TILE; c.state = 'up'; c.t = 5.5; c.strand = 5.5; c.wasStrand = 1; c.fired = 1; p.until = Game.time + 22;
+      burst(c.x, c.y, '#74c7cc', 30, 170, 5); banner('The pool drains', 'The kraken is stranded. Strike its head!', 2600); floatText('Stranded!', c.x, c.y - 60, '#ffe27a'); }
     else if (L.i === 3) { c.state = 'tired'; c.t = 4.5; floatText('Its ice armor melts!', c.x, c.y - 60, '#ffe27a'); }
     else if (L.i === 4) { c.state = 'perch'; c.air = 0; c.x = L.ax * TILE; c.y = L.ay * TILE - 40; c.t = 5; floatText('You knock it out of the air!', c.x, c.y - 60, '#ffe27a'); }
     return true;
@@ -346,7 +354,7 @@ function dunInteract(p) {
 }
 function dunReward(r, got) {
   if (r.dkey !== undefined) { S.dk = S.dk || {}; S.dk[r.dkey] = (S.dk[r.dkey] || 0) + 1; got.push('a small key'); after(1.2, () => tipOnce('dkey', 'A small key opens one locked door in this dungeon, and is used up. Any key fits any lock.')); }
-  if (r.bkey !== undefined) { S.bk = S.bk || {}; S.bk[r.bkey] = 1; got.push('the Boss Key'); after(0.4, () => banner('The Boss Key', 'It opens the boss door, and only that')); }
+  if (r.bkey !== undefined) { S.bk = S.bk || {}; S.bk[r.bkey] = 1; got.push('the Boss Key'); after(0.4, () => banner('The Boss Key', 'It opens the boss door')); }
   if (r.tool && DUN_TOOLS[r.tool]) { S.flags['tool_' + r.tool] = 1; after(2.4, () => tipOnce('dtool', 'New tool. Go back to anything in this dungeon that was blocked in a way your sword could not solve.')); }
 }
 function dunTick(dt, L) {
@@ -373,7 +381,7 @@ function dunTick(dt, L) {
 
 // ---------- What you can see ----------
 function labArea(x, y) {
-  const ty = y / TILE, tx = x / TILE; if (ty < 266) return null;
+  const ty = y / TILE, tx = x / TILE; if (ty < 266 || ty >= 420) return null;
   const band = Math.floor((ty - 267) / 30); if (tx >= 121) return band + 'a';
   return band + 'm' + Math.floor((tx - DX0) / DW) + '_' + Math.floor((ty - (268 + band * 30)) / DH);
 }

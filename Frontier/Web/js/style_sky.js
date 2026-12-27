@@ -6,9 +6,9 @@
 const SkY = { g: null, stones: -1, glow: {}, lamps: null };
 const skIn = (x, y, r) => x >= r[0] && y >= r[1] && x < r[2] && y < r[3];
 // painted areas in tiles. They reach a little past the playable ground, so the camera never finds an edge.
-const SK_AREAS = { sky: [[0, 160, 84, 208], [0, 208, 72, 218]], vault: [[84, 160, 136, 208]], hollow: [[72, 208, 176, 267], [138, 202, 176, 208]] };
+const SK_AREAS = { sky: [[0, 520, 176, 680]], vault: [[84, 160, 136, 208]], hollow: [[72, 208, 176, 267], [138, 202, 176, 208]] };
 const skG = (x, y) => (inMap(x, y) ? W.ground[ti(x, y)] : G.VOID);
-const skInSky = (x, y) => (y < 208 ? x < 84 : x < 72) && y >= 160 && y < 218;
+const skInSky = (x, y) => y >= 520 && y < 680 && x >= 0 && x < 176;
 const skInVault = (x, y) => x >= 84 && x < 136 && y >= 164 && y < 206;
 const skInHollow = (x, y) => y >= 208 && y < 260 && x >= 84 && x < 168;
 const skRGB = (a, b, k) => 'rgb(' + Math.round(lerp(a[0], b[0], k)) + ',' + Math.round(lerp(a[1], b[1], k)) + ',' + Math.round(lerp(a[2], b[2], k)) + ')';
@@ -22,46 +22,6 @@ function skSoft(c, x, y, rx, ry, col, rot = 0) {
   if (rot && rx / ry > 1.15) { c.save(); c.translate(x, y); c.rotate(rot); c.drawImage(g, -X, -Y, X * 2, Y * 2); c.restore(); } else c.drawImage(g, x - X, y - Y, X * 2, Y * 2);
   c.globalAlpha = a;
 }
-// ---------- Sky tiers: stepped islands, added after the world (and its overworld cliffs) are built ----------
-// [x0, y0, w, h, stairs x, second way up [x, kind], chest [x, y], reward, second tier]
-const SK_TIERS = [
-  [12, 193, 6, 4, 13, [16, 3], [16.5, 194.6], { marks: 25, xp: 15 }],                                       // where you arrive: a ledge with a chest in plain sight
-  [24, 190, 5, 4, 26, null, [25.5, 191.6], { marks: 25, xp: 15 }],                                          // Cloudrest
-  [26, 170, 9, 7, 27, [31, 3], [33.5, 175.0], { marks: 20, xp: 10 }, [28, 171, 5, 3, 31, [29.5, 172.0], { heart: 1, marks: 30, xp: 30 }]], // Crystal Garden: two steps up to the best prize
-  [41, 191, 5, 4, 42, null, [44.5, 192.6], { marks: 25, xp: 15 }],
-  [52, 184, 6, 4, 54, null, [52.5, 185.6], { marks: 30, xp: 15 }],                                          // Owl Roost
-  [43, 173, 6, 3, 43, [48, 2], [45.5, 174.0], { arrows: 5, marks: 20, xp: 15 }],                            // Storm Spire: high ground to shoot the Stormcallers from
-];
-function skTiers() {
-  if (!W.lv) return;
-  const land = (x, y) => { const i = ti(x, y); if (W.ground[i] !== G.GRASS) { W.ground[i] = G.GRASS; W.biome[i] = B.SKY; W.obj[i] = O.NONE; } };
-  const clear = (x, y) => { W.obj[ti(x, y)] = O.NONE; };
-  const block = (x0, y0, w, h, L) => {
-    for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) { land(x, y); W.lv[ti(x, y)] = L; }
-    for (let x = x0; x < x0 + w; x++) { land(x, y0 + h); clear(x, y0 + h); W.lv[ti(x, y0 + h)] = L - 1; W.face[ti(x, y0 + h)] = 1; if (L === 1) land(x, y0 + h + 1); clear(x, y0 + h + 1); clear(x, y0 + h - 1); }
-  };
-  const step = (x, y, k) => { W.step[ti(x, y)] = k; };
-  const prize = (at, reward) => { const p = addProp('chest', at[0], at[1], { r: 10, act: 'Open', reward }); W.solids.push(p); clear(Math.floor(at[0]), Math.floor(at[1])); };
-  for (const [x0, y0, w, h, sx, alt, ch, rw, t2] of SK_TIERS) {
-    block(x0, y0, w, h, 1); step(sx, y0 + h, 1); step(sx + 1, y0 + h, 1); if (alt) step(alt[0], y0 + h, alt[1]);
-    if (t2) { const [a, b, tw, th, s2, c2, r2] = t2; block(a, b, tw, th, 2); step(s2, b + th, 1); step(s2 + 1, b + th, 1); prize(c2, r2); }
-    prize(ch, rw);
-  }
-  for (const s of W.spawns) { const tx = Math.floor(s.x / TILE), ty = Math.floor(s.y / TILE); if (skInSky(tx, ty) && W.face[ti(tx, ty)]) s.y += TILE; }
-  for (const [x, y] of [[34, 193], [33, 193], [34, 194]]) land(x, y); // the crystal at Cloudrest gets ground to stand on
-  SkY.falls = []; for (const [x, y] of [[30, 200], [45, 200]]) { let e = y; while (skG(x, e + 1) !== G.VOID) e++; for (let k = y; k <= e; k++) { W.ground[ti(x, k)] = G.SHALLOW; clear(x, k); clear(x - 1, k); clear(x + 1, k); } SkY.falls.push([x, y, e]); }
-  // blossom trees along the rims, clear of paths, chests and bridges
-  SkY.trees = []; const near = (x, y, l, d) => l.some((p) => dist(p[0], p[1], x, y) < d), busy = W.props.concat(W.spawns).filter((p) => skInSky(p.x / TILE, p.y / TILE)).map((p) => [p.x, p.y]); SkY.pp = null; const pts = skPathPts();
-  for (let y = 166; y < 206; y++) for (let x = 6; x < 74; x++) {
-    const i = ti(x, y); if (W.ground[i] !== G.GRASS || W.face[i] || W.step[i] || faceAt(x, y + 1) || faceAt(x, y - 1)) continue; const v = (a, b) => skG(x + a, y + b) === G.VOID, cl = (a, b) => skG(x + a, y + b) === G.CLOUD || skG(x + a, y + b) === G.SHALLOW;
-    if (!(v(-1, 0) || v(1, 0) || v(0, -1)) || v(0, 1)) continue; let bad = false; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (cl(a, b)) bad = true; if (bad || hash2(x, y, 651) > 0.55) continue;
-    if (v(-1, 1) && v(1, 1)) continue; // never plug a spur
-    const X = x * TILE + 16, Y = y * TILE + 20; if (near(X, Y, SkY.trees, 108) || near(X, Y, busy, 62) || near(X, Y, pts, 34)) continue; SkY.trees.push([X, Y]); W.obj[i] = O.NONE; W.solids.push(addProp('sktree', X / TILE, Y / TILE, { r: 9, v: SkY.trees.length % 3 === 0 ? 1 : SkY.trees.length % 5 === 0 ? 2 : 0 }));
-  }
-  // broken columns round the Sky Stone's plaza, clear of the bridges, the Stone and the way down
-  for (const [x, y, h] of [[60.9, 170.2, 1], [68.0, 170.2, 0.62], [69.8, 173.6, 1], [59.2, 173.6, 0.5], [69.3, 178.0, 0.8], [66.2, 179.9, 0.45]]) { const p = addProp('skpillar', x, y, { r: 9, hh: h }); W.solids.push(p); }
-}
-
 // ---------- Outlines ----------
 /** Trace the edge of a set of tiles into rounded shapes, one per connected piece (with its holes). */
 function skShapes(mask, r, jit, rounds, cut = 0.25) {
@@ -94,14 +54,15 @@ function skShapes(mask, r, jit, rounds, cut = 0.25) {
 }
 function skGeo() {
   if (SkY.g) return SkY.g;
-  const g = SkY.g = {}, S1 = [2, 164, 82, 210], H1 = [84, 208, 168, 260], V1 = [84, 164, 136, 206];
+  const g = SkY.g = {}, S1 = [2, 522, 174, 678], H1 = [84, 208, 168, 260], V1 = [84, 164, 136, 206];
   const hard = (q) => q === G.VOID || q === G.ROCK;
-  g.isles = skShapes((x, y) => { const q = skG(x, y); return !hard(q) && q !== G.CLOUD; }, S1, 7, 2);
-  g.marble = skShapes((x, y) => skG(x, y) === G.STONE, S1, 0, 3);
+  const land = (x, y) => { const q = skG(x, y); return !hard(q) && q !== G.CLOUD && !W.skCw[ti(x, y)]; };
+  g.isles = skShapes(land, S1, 7, 2); g.cause = skShapes((x, y) => inMap(x, y) && !!W.skCw[ti(x, y)], S1, 3, 1);
+  g.marble = skShapes((x, y) => skG(x, y) === G.STONE && !W.skCw[ti(x, y)], S1, 0, 3); for (const m of g.marble) m.plaza = dist(m.cx, m.cy, SKY_AT.stone[0] * TILE, SKY_AT.stone[1] * TILE) < 90; for (const m of g.isles) m.th = skT(Math.floor(m.cx / TILE), Math.floor(m.cy / TILE));
   g.clouds = []; for (let y = S1[1]; y < S1[3]; y++) for (let x = S1[0]; x < S1[2]; x++) if (skG(x, y) === G.CLOUD) g.clouds.push([x, y]);
-  g.t1 = skShapes((x, y) => W.lv[ti(x, y)] >= 1, S1, 0, 2, 0.16); g.t2 = skShapes((x, y) => W.lv[ti(x, y)] >= 2, S1, 0, 2, 0.16);
-  const fc = (L) => (x, y) => W.lv[ti(x, y)] >= L || (W.face[ti(x, y)] && W.lv[ti(x, y)] >= L - 1);
-  g.f1 = skShapes(fc(1), S1, 0, 1, 0.12); g.f2 = skShapes(fc(2), S1, 0, 1, 0.12);
+  g.top = [null]; g.foot = [null]; for (let L = 1; L <= 3; L++) { g.top.push(skShapes((x, y) => skRel(x, y) >= L && !faceAt(x, y), S1, 0, 2, 0.16)); g.foot.push(skShapes((x, y) => (skRel(x, y) >= L && !faceAt(x, y)) || (faceAt(x, y) && skRel(x, y) >= L - 1), S1, 0, 1, 0.12)); }
+  g.flights = []; g.walls = []; // runs of steps and of retaining wall, each [x0, x1, y, level it leads up to]
+  for (let y = S1[1]; y < S1[3]; y++) for (let x = S1[0]; x < S1[2]; x++) { if (!faceAt(x, y)) continue; const st = stepAt(x, y) > 0, L = skRel(x, y) + 1; let e = x; while (faceAt(e + 1, y) && stepAt(e + 1, y) > 0 === st && skRel(e + 1, y) + 1 === L) e++; (st ? g.flights : g.walls).push([x, e, y, L]); x = e; }
   // the Hollow: one stitched continent, with a stolen piece at every crossing
   const hl = (x, y) => !hard(skG(x, y));
   g.hland = skShapes(hl, H1, 8, 2);
@@ -182,6 +143,22 @@ const SKTUFT = { // [base, body, tip] from deep shade to full sun
   wood: [['#0c2c38', '#154a4c', '#2a6a5c'], ['#123c42', '#1f6052', '#3f8a66'], ['#1a4f48', '#33795a', '#64a968'], ['#246350', '#4d9358', '#93c86c'], ['#33754c', '#76ad56', '#c8e47c']],
   dead: [['#1c1236', '#34265a', '#5a478a'], ['#281a48', '#483670', '#7a66ac'], ['#342458', '#5e4a8c', '#a08cd0'], ['#40306a', '#7a64ac', '#cbb8f0'], ['#4e3c7c', '#9682c8', '#f0e4ff']],
 };
+Object.assign(SKTUFT, {
+  garden: [['#1b3f72', '#2a6a92', '#4a9cb0'], ['#22588a', '#3a8fae', '#74c8cc'], ['#2f78a0', '#62b8c4', '#b0ecdc'], ['#4490b0', '#8ed8d4', '#e2fff0'], ['#5fa6c8', '#b6ecec', '#fbefff']],
+  city: [['#24504e', '#3b7460', '#64987a'], ['#2f655a', '#558e70', '#8cb88c'], ['#3f7a62', '#78aa7c', '#bcd89c'], ['#568e68', '#9cc484', '#e0eeb0'], ['#6fa26c', '#c0dc94', '#fbf8d0']],
+  gold: [['#4a2c4e', '#84484c', '#b8704c'], ['#6a3a4a', '#a8604a', '#dc9450'], ['#8a4c40', '#cc8444', '#f4bc58'], ['#a86438', '#e2a448', '#ffdf78'], ['#c07c34', '#f2c454', '#fff6b4']],
+  storm: [['#161c3e', '#26345c', '#40527c'], ['#1c2a4c', '#33486c', '#58708e'], ['#26385a', '#476280', '#7a96a4'], ['#344a68', '#5f7f92', '#a0bcb8'], ['#44607a', '#7c9ca4', '#ccdcc8']],
+  high: [['#1e5668', '#2f7e84', '#54a694'], ['#246c74', '#469c8c', '#80c8a0'], ['#328680', '#6cb898', '#b0e4b0'], ['#4a9c88', '#98d2a4', '#dcf6c4'], ['#66b090', '#c0e8b4', '#ffffff']],
+});
+// Each group of islands has its own ground: [grass, base colours by height, sunlit wash, shaded wash, rim tufts, the rock below, flowers]
+const SKLOOK = [
+  { k: 'sky', b: ['#3f9f74', '#54b277', '#6cc07a', '#7ccc7e'], hi: '168,220,96', lo: '18,84,100', lip: ['#4f9f86', '#83cf9c'] },
+  { k: 'garden', b: ['#4a9cb4', '#62b0c0', '#7ac0ca', '#90ccd4'], hi: '190,240,240', lo: '40,50,140', lip: ['#4a86b4', '#92d8dc'], rock: [[190, 164, 216], [96, 72, 150]], path: ['#7f86b8', '#c4c2e4'], g: O.FERN, f: ['#ffd3f6', '#ffffff', '#c8b4ff', '#ffb4dc'] },
+  { k: 'city', b: ['#6aa07a', '#78ac82', '#88b88c', '#96c294'], hi: '220,226,150', lo: '40,70,100', lip: ['#6c9c86', '#b4d4a8'], f: ['#ffffff', '#fff2a0', '#ffffff', '#e4c8ff'] },
+  { k: 'gold', b: ['#b8804a', '#c89050', '#d8a058', '#e0ac60'], hi: '255,216,110', lo: '96,36,84', lip: ['#a8604a', '#eeb45c'], rock: [[186, 142, 132], [98, 62, 92]], path: ['#8f5a48', '#c98f62'], g: O.REED, f: ['#fff2c0', '#ff9a5c', '#ffffff', '#ffd23e'] },
+  { k: 'storm', b: ['#41607c', '#4c6c86', '#587892', '#62829a'], hi: '150,180,190', lo: '14,16,64', lip: ['#38506e', '#7894a2'], rock: [[116, 118, 158], [48, 46, 88]], path: ['#4c4a68', '#76728e'], g: O.DRYBUSH, f: ['#c4d4ff', '#fff6a0', '#a8b4f0', '#ffffff'] },
+  { k: 'high', b: ['#5aae92', '#6abc9a', '#7cc8a4', '#8ad0ac'], hi: '214,246,190', lo: '30,80,120', lip: ['#58a490', '#aee4b8'], f: ['#ffffff', '#ffffff', '#d4ecff', '#fff2c8'] },
+];
 /** A sheet of grass clumps: five light levels down, fourteen shapes across. Each blade is dark at the root and bright at the tip. */
 function skTufts(kind) {
   const K = SkY.tufts || (SkY.tufts = {}); if (K[kind]) return K[kind];
@@ -202,7 +179,7 @@ function skLum(x, y) {
   for (const q of SkY.trees || []) { const dx = (x - q[0] - 20) / 44, dy = (y - q[1] - 9) / 24, d = dx * dx + dy * dy; if (d < 1) v *= 0.12 + d * 0.88; }
   return v;
 }
-const SK_PATHS = [[[16.5, 202.4], [15.4, 200], [14.1, 198.2]], [[15.4, 200], [18, 198.9], [20.5, 198.6]], [[24.2, 198.4], [27.5, 197.9], [30.6, 198.1], [35.4, 198.4]], [[30.6, 198.1], [32, 195], [31.2, 191.6]], [[27.1, 195.2], [27.5, 197.9]], [[31.1, 185.6], [30.4, 182], [28.2, 178.3]], [[30.4, 182], [33, 180.2], [36, 179.5]], [[40.4, 198.4], [44, 198.6], [47.5, 197.2], [49.5, 195]], [[43.1, 196.2], [44, 198.6]], [[52.8, 193.3], [56.5, 191.6], [59.8, 188.6], [60.8, 184.6]], [[55.1, 189.2], [56.5, 191.6]], [[41.6, 179.4], [45.5, 180.4], [49, 178.2], [50.6, 176.6]], [[44.1, 177.2], [45.5, 180.4]]];
+const SK_PATHS = SKY_PATHS;
 function skPathPts() { // the paths as a string of points, slightly wandering
   if (SkY.pp) return SkY.pp; const o = []; for (const l of SK_PATHS) for (let i = 0; i < l.length - 1; i++) { const [a, b] = [l[i], l[i + 1]], n = Math.ceil(dist(a[0], a[1], b[0], b[1]) * TILE / 5); for (let k = 0; k <= n; k++) { const x = lerp(a[0], b[0], k / n) * TILE, y = lerp(a[1], b[1], k / n) * TILE; o.push([x + (vnoise(x / 26, y / 26, 611) - 0.5) * 15, y + (vnoise(x / 26, y / 26, 612) - 0.5) * 15, 8 + vnoise(x / 17, y / 17, 613) * 6]); } } SkY.pg = new Set(o.map((p) => Math.round(p[0] / 9) + ',' + Math.round(p[1] / 9))); return SkY.pp = o;
 }
@@ -228,7 +205,7 @@ function skGrow(c, r, kind, ok, step = 9, flowers) {
 function skTreeSprite(v) {
   const K = SkY.trs || (SkY.trs = []); if (K[v]) return K[v];
   const [cv, c] = skCv(232, 250), rnd = mulberry(300 + v * 17); c.scale(2, 2); const X = 58, Y = 116;
-  const P0 = [[[86, 34, 92], [168, 70, 140], [240, 142, 190], [255, 208, 226], [255, 246, 244]], [[22, 76, 92], [38, 122, 108], [88, 174, 110], [178, 222, 104], [248, 255, 170]], [[62, 50, 120], [104, 92, 176], [164, 158, 226], [218, 220, 252], [255, 255, 255]]][v % 3], col = (k) => { k = clamp(k, 0, 0.999) * 4; const i = Math.floor(k); return skRGB(P0[i], P0[i + 1], k - i); };
+  const P0 = [[[86, 34, 92], [168, 70, 140], [240, 142, 190], [255, 208, 226], [255, 246, 244]], [[22, 76, 92], [38, 122, 108], [88, 174, 110], [178, 222, 104], [248, 255, 170]], [[62, 50, 120], [104, 92, 176], [164, 158, 226], [218, 220, 252], [255, 255, 255]], [[84, 34, 62], [160, 72, 52], [226, 128, 44], [255, 196, 78], [255, 246, 184]], [[20, 26, 62], [40, 58, 96], [70, 96, 130], [116, 146, 164], [190, 212, 206]], [[74, 92, 140], [130, 158, 196], [196, 220, 236], [236, 246, 250], [255, 255, 255]]][v % 6], col = (k) => { k = clamp(k, 0, 0.999) * 4; const i = Math.floor(k); return skRGB(P0[i], P0[i + 1], k - i); };
   for (const [a, b, w] of [[-9, 2, 4], [9, 3, 4], [-3, 4, 4], [15, 0, 3]]) line(c, X, Y - 8, X + a, Y + b, '#4a3350', w);
   const g = c.createLinearGradient(X - 7, 0, X + 7, 0); g.addColorStop(0, '#d8a888'); g.addColorStop(0.4, '#93645e'); g.addColorStop(1, '#40284a'); c.fillStyle = g; c.beginPath(); c.moveTo(X - 7, Y); c.quadraticCurveTo(X - 3, Y - 18, X - 6, Y - 46); c.lineTo(X + 5, Y - 46); c.quadraticCurveTo(X + 3, Y - 18, X + 8, Y); c.quadraticCurveTo(X, Y + 4, X - 7, Y); c.fill(); for (let i = 0; i < 5; i++) line(c, X - 3 + i * 2, Y - 4 - i * 5, X - 3.6 + i * 1.8, Y - 13 - i * 6, 'rgba(50,28,60,.55)', 1);
   const M = [[-20, -46, 18], [21, -44, 17], [2, -42, 18], [-13, -64, 20], [15, -63, 19], [1, -82, 18]].map(([a, b, r]) => [X + a + (rnd() - 0.5) * 5, Y + b + (rnd() - 0.5) * 4, r + rnd() * 3]);
@@ -245,11 +222,88 @@ function skPuff(c, x, y, k, a) { // a small far cloud: shaded foot, body, lit cr
   c.fillStyle = '#ffffff'; c.beginPath(); for (const [u, v, r] of P2) { c.moveTo(u - 2 + r * 0.74, v - 3.5); c.arc(u - 2, v - 3.5, r * 0.74, 0, TAU); } c.fill();
   c.restore();
 }
+// ---------- Cut cloud-stone: retaining walls, kerbs and broad flights of steps ----------
+const SKST = { hi: '#fbf9ff', top: '#e6e4f4', mid: '#c2c0de', dark: '#918dba', deep: '#5d5890', ink: '44,38,96' };
+const skIn2 = (r, x0, y0, x1, y1) => x1 > r.x0 && x0 < r.x1 && y1 > r.y0 && y0 < r.y1;
+/** The stone face under a piece of high ground: three courses of fitted blocks, deep in shade at the foot. */
+function skWall(c, r, [x0, x1, y]) {
+  const X0 = x0 * TILE, X1 = (x1 + 1) * TILE, Y = y * TILE, K = SKST; if (!skIn2(r, X0, Y - 4, X1, Y + 40)) return;
+  c.fillStyle = K.deep; c.fillRect(X0 - 1, Y - 6, X1 - X0 + 2, 39);
+  for (let q = 0; q < 3; q++) for (let k = Math.floor(X0 / 23) - 1; k <= X1 / 23 + 1; k++) { // uneven blocks, each course on its own rhythm
+    const a = Math.max(X0, k * 23 + (hash2(k, y * 3 + q, 701) - 0.5) * 9 + (q % 2) * 11), b = Math.min(X1, (k + 1) * 23 + (hash2(k + 1, y * 3 + q, 701) - 0.5) * 9 + (q % 2) * 11), yy = Y + 3 + q * 9.8, h = hash2(k, y * 3 + q, 702); if (b - a < 1.5) continue;
+    c.fillStyle = skRGB([204, 201, 228], [150, 146, 192], clamp(h * 0.7 + q * 0.2, 0, 1)); c.beginPath(); c.roundRect(a + 0.6, yy, b - a - 1.2, 8.8, 1.6); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(a + 1.6, yy + 0.4, b - a - 3.2, 1.2); c.fillRect(a + 0.8, yy + 1, 1, 6.6); c.fillStyle = 'rgba(' + K.ink + ',.3)'; c.fillRect(a + 1.6, yy + 7, b - a - 3.2, 1.6); c.fillRect(b - 2, yy + 1.4, 1.2, 6.4);
+    if (h > 0.86) { c.strokeStyle = 'rgba(' + K.ink + ',.5)'; c.lineWidth = 1; c.beginPath(); c.moveTo(a + 6, yy + 1); c.lineTo(a + 9, yy + 5); c.lineTo(a + 7, yy + 8); c.stroke(); }
+    else if (h < 0.15) { ell(c, a + 7, yy + 7.6, 5, 1.8, '#5fa884'); ell(c, a + 6, yy + 7, 3, 1, '#9fdc9a'); }
+  }
+  const g = c.createLinearGradient(0, Y + 6, 0, Y + 33); g.addColorStop(0, 'rgba(' + K.ink + ',0)'); g.addColorStop(1, 'rgba(' + K.ink + ',.55)'); c.fillStyle = g; c.fillRect(X0 - 1, Y + 6, X1 - X0 + 2, 27);
+  c.fillStyle = 'rgba(' + K.ink + ',.5)'; c.fillRect(X0 - 1, Y + 1.6, X1 - X0 + 2, 3.4); // the shade under the coping
+}
+/** Coping stones all round the lip of high ground, so its edge can never be taken for a change in the grass. */
+function skKerb(c, r, list) {
+  for (const s of list) { if (!skNear(s, r, 20)) continue;
+    c.save(); c.lineJoin = 'round'; c.save(); c.translate(1.2, 2.2); c.lineWidth = 7.4; c.strokeStyle = 'rgba(' + SKST.ink + ',.5)'; c.stroke(s.path); c.restore();
+    c.lineWidth = 7; c.strokeStyle = SKST.dark; c.stroke(s.path); c.save(); c.translate(-0.6, -0.8); c.lineWidth = 5.4; c.strokeStyle = SKST.top; c.stroke(s.path); c.translate(-0.6, -1); c.lineWidth = 1.8; c.strokeStyle = SKST.hi; c.stroke(s.path); c.restore();
+    for (const pts of s.loops) { let d = 0, next = 15; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length], m = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (b[1] - a[1]) / m, ny = -(b[0] - a[0]) / m; while (next < d + m) { const u = (next - d) / m, x = lerp(a[0], b[0], u), y = lerp(a[1], b[1], u), h = hash2(Math.round(x), Math.round(y), 703); line(c, x - nx * 3, y - ny * 3, x + nx * 3, y + ny * 3, 'rgba(' + SKST.ink + ',.55)', 1.1); if (h > 0.8) { ell(c, x + 3, y - 1, 4, 2, '#5fa884'); ell(c, x + 2.4, y - 1.6, 2.4, 1.1, '#a9e2a0'); } next += 13 + h * 9; } d += m; } }
+    c.restore(); }
+}
+/** A broad flight of steps: a paved landing, worn treads with shaded risers, a wall each side with a post at top and foot. */
+function skStairs(c, r, [x0, x1, y]) {
+  const X0 = x0 * TILE, X1 = (x1 + 1) * TILE, Y = y * TILE, W0 = X1 - X0, K = SKST, ink = (a) => 'rgba(' + K.ink + ',' + a + ')'; if (!skIn2(r, X0 - 30, Y - 34, X1 + 40, Y + 70)) return;
+  const n = 6, T = Y - 7, D = 8.1, B = T + n * D, wide = W0 > 40, bw = wide ? 8 : 5;
+  c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgba(112,108,196,.6)'; c.beginPath(); c.moveTo(X1, Y + 2); c.lineTo(X1 + 13, Y + 13); c.lineTo(X1 + 13, B + 8); c.lineTo(X0 + 9, B + 12); c.lineTo(X0 + 2, B); c.lineTo(X1, B); c.fill(); c.restore(); // the flight's own shadow
+  // flagstones above and below, where feet have worn the grass away
+  const flags = (yy, rows, spread) => { for (let q = 0; q < rows; q++) for (let k = 0; k < Math.round(W0 / 15); k++) { const h = hash2(x0 * 9 + k, y * 5 + q + spread, 704), h2 = hash2(k, x0 + y * 3 + q + spread, 705), w = W0 / Math.round(W0 / 15); if (q === rows - 1 && h < 0.34) continue; const a = X0 + k * w + (q % 2) * 4 - 1, b = yy + (spread > 0 ? q : -q) * 8; c.fillStyle = ink(0.35); c.beginPath(); c.roundRect(a + 1.4, b + 1.5, w - 1.4, 7.2, 2.4); c.fill(); c.fillStyle = skRGB([214, 208, 222], [168, 162, 194], h2); c.beginPath(); c.roundRect(a + 0.6, b, w - 1.6, 7.2, 2.4); c.fill(); c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(a + 2.4, b + 0.5, w - 6, 1.1); } };
+  flags(T - 8, 2, 0); flags(B + 1, 2, 9);
+  c.fillStyle = K.deep; c.fillRect(X0, T, W0, B - T + 1);
+  for (let k = 0; k < n; k++) {
+    const yy = T + k * D, f = k / n; c.fillStyle = skRGB([228, 224, 240], [186, 181, 214], f); c.fillRect(X0, yy, W0, 4.7); // the tread, lit from above
+    c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(X0, yy, W0, 1);
+    const g = c.createLinearGradient(0, yy + 4.7, 0, yy + D); g.addColorStop(0, '#7a74ac'); g.addColorStop(1, '#4c4684'); c.fillStyle = g; c.fillRect(X0, yy + 4.7, W0, D - 4.7); // the riser, in shade
+    for (let m = 0, x = X0 + bw + hash2(x0, k + y, 706) * 14; x < X1 - bw; m++) { c.fillStyle = ink(0.3); c.fillRect(x, yy + 1, 1, D - 1); x += 15 + hash2(m, k + x0 * 3, 707) * 12; }
+    if (wide) { const mid = X0 + W0 / 2 + Math.sin(k * 1.3 + x0) * 5, w = W0 * 0.2; const u = c.createLinearGradient(mid - w, 0, mid + w, 0); u.addColorStop(0, ink(0)); u.addColorStop(0.5, ink(0.13)); u.addColorStop(1, ink(0)); c.fillStyle = u; c.fillRect(mid - w, yy + 1, w * 2, 4.3); ell(c, mid, yy + 4.7, w * 0.7, 1.1, skRGB([222, 218, 236], [180, 175, 208], f)); } // a dip worn by many feet
+    const h = hash2(x0 + k, y, 708); if (h < 0.4) { const x = X0 + bw + 4 + h * 2.4 * (W0 - bw * 2 - 12); poly(c, [x, yy + 5.4, x + 2, yy + 3.2, x + 5, yy + 5.4], '#7a74aa'); } // a chipped edge
+    if (h > 0.55) { const x = h > 0.78 ? X0 + bw + 3 : X1 - bw - 5; ell(c, x, yy + 5, 4.4, 1.8, '#5fa884'); ell(c, x - 0.6, yy + 4.4, 2.6, 1, '#a9e2a0'); }
+  }
+  { const g = c.createLinearGradient(X0 + bw, 0, X0 + bw + 13, 0); g.addColorStop(0, ink(0.42)); g.addColorStop(1, ink(0)); c.fillStyle = g; c.fillRect(X0 + bw, T, 13, B - T); }
+  for (const s of [0, 1]) { // the side walls, and a post at each end
+    const x = s ? X1 - bw : X0; c.fillStyle = K.deep; c.fillRect(x - 0.8, T - 3, bw + 1.6, B - T + 6); c.fillStyle = s ? K.dark : K.mid; c.fillRect(x, T - 3, bw, B - T + 5);
+    c.fillStyle = K.top; c.fillRect(x, T - 4, bw - 1.8, B - T + 3); c.fillStyle = K.hi; c.fillRect(x, T - 4, 1.6, B - T + 3); for (let q = 1; q < 5; q++) { c.fillStyle = ink(0.35); c.fillRect(x, T + q * 10 - 4, bw, 1); }
+    if (wide) for (const yy of [T - 1, B + 3]) { const m = x + bw / 2; c.save(); c.globalCompositeOperation = 'multiply'; ell(c, m + 6, yy + 1, 9, 3.6, 'rgba(100,96,186,.6)', 0.3); c.restore(); rrect(c, m - 6, yy - 11, 12, 13, 1.6, K.deep); rrect(c, m - 5.4, yy - 11, 10.8, 12, 1.4, K.dark); rrect(c, m - 5.4, yy - 11, 6.4, 12, 1.4, K.mid); rrect(c, m - 6.8, yy - 14, 13.6, 4.6, 1.4, K.top); c.fillStyle = K.hi; c.fillRect(m - 6, yy - 14, 11, 1.4); circ(c, m + 0.6, yy - 16.4, 4.4, K.dark); circ(c, m, yy - 17, 4.1, K.top); circ(c, m - 1.2, yy - 18.4, 1.8, '#ffffff'); }
+  }
+  skSoft(c, X0 + 8, B + 7, 20, 6, 'rgba(255,255,255,.55)'); skSoft(c, X1 - 12, B + 9, 24, 6, 'rgba(255,255,255,.45)'); // a little cloud caught at the foot
+  const tf = skTufts('sky'); for (const [x, yy, v] of [[X0 - 4, B + 5, 2], [X0 + 3, B + 8, 7], [X1 + 3, B + 6, 4], [X0 - 5, T - 1, 9], [X1 + 5, T, 11]]) skTuft(c, tf, x, yy, 3, v, 0.66);
+}
+/** Where the ground ends: a pale broken lip of stone and a dark crease behind it, the same all the way round every island. */
+function skRim(c, r, list) {
+  for (const s of list) { if (!skNear(s, r, 24)) continue; c.save(); c.clip(s.path); c.lineJoin = 'round'; c.lineWidth = 21; c.strokeStyle = 'rgba(20,74,96,.2)'; c.stroke(s.path); c.lineWidth = 11; c.strokeStyle = 'rgba(252,240,196,.34)'; c.stroke(s.path); c.restore();
+    for (const pts of s.loops) { let d = 0, next = 9; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length], m = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (b[1] - a[1]) / m, ny = -(b[0] - a[0]) / m; while (next < d + m) { const u = (next - d) / m, x = lerp(a[0], b[0], u), y = lerp(a[1], b[1], u), h = hash2(Math.round(x), Math.round(y), 711), h2 = hash2(Math.round(y), Math.round(x), 712); next += 12 + h * 22; if (skG(Math.floor((x + nx * 15) / TILE), Math.floor((y + ny * 15) / TILE)) !== G.VOID || skG(Math.floor((x - nx * 9) / TILE), Math.floor((y - ny * 9) / TILE)) === G.SHALLOW) continue; skRock(c, x - nx * (3 + h2 * 3), y - ny * (3 + h2 * 3) + 1, 3.1 + h2 * 3.4, '#ffffff', '#cbc8e4', '#7f7aac'); } d += m; } } }
+}
+/** Old paving: long pale flagstones in courses, worn, cracked, with moss and grass in the joints. */
+function skPave(c, r, L) {
+  const CO = 21; c.fillStyle = skRGB([150, 148, 182], [172, 168, 196], L / 3); c.fillRect(r.x0 - 9, r.y0 - 9, r.x1 - r.x0 + 18, r.y1 - r.y0 + 18);
+  for (let q = Math.floor(r.y0 / CO) - 1; q <= r.y1 / CO; q++) for (let k = Math.floor(r.x0 / 40) - 1; k <= r.x1 / 40 + 1; k++) {
+    const off = (q & 1) * 20, xa = k * 40 + (hash2(k, q, 721) - 0.5) * 22 + off, xb = (k + 1) * 40 + (hash2(k + 1, q, 721) - 0.5) * 22 + off, y = q * CO, h = hash2(k, q, 722), v = skLum((xa + xb) / 2, y + 10);
+    c.fillStyle = skRGB([176, 172, 204], [238, 232, 236], clamp(v * 0.75 + (h - 0.5) * 0.35 + 0.12 + L * 0.05, 0, 1)); c.beginPath(); c.roundRect(xa + 0.8, y + 0.8, xb - xa - 1.6, CO - 1.6, 2.6); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(xa + 3, y + 1, xb - xa - 6, 1.2); c.fillStyle = 'rgba(56,48,110,.2)'; c.fillRect(xa + 3, y + CO - 2.6, xb - xa - 6, 1.6);
+    if (h < 0.13) { c.strokeStyle = 'rgba(60,52,112,.45)'; c.lineWidth = 1.1; c.beginPath(); c.moveTo(xa + 9, y + 2); c.lineTo(xa + 15, y + 9); c.lineTo(xa + 11, y + 14); c.lineTo(xa + 18, y + 19); c.stroke(); }
+    else if (h > 0.9) { ell(c, xa + 12, y + CO - 4, 8, 3.4, 'rgba(96,160,124,.6)'); ell(c, xa + 10, y + CO - 5, 4.6, 1.8, 'rgba(170,220,150,.6)'); }
+    if (hash2(k, q, 723) > 0.8) skTuft(c, skTufts('city'), xa + 1, y + CO - 1, 1 + Math.floor(v * 3), Math.floor(h * 13), 0.42 + h * 0.2);
+  }
+}
+/** A causeway: paving on a spine of rock, with the stumps of its parapet along both sides. */
+function skCauseway(c, r, g) {
+  const p = skAll(g.cause, r, 40); if (!p) return; skSlab(c, r, p, '#a8a4c6', 'rgba(255,255,255,.95)', 'rgba(60,54,120,.6)', 3.4); c.save(); c.clip(p); skPave(c, r, 1); c.lineWidth = 16; c.strokeStyle = 'rgba(70,62,130,.16)'; c.stroke(p); c.restore();
+  for (const s of g.cause) if (skNear(s, r, 30)) for (let y = Math.floor(s.y0 / 26); y <= s.y1 / 26; y++) for (const e of [0, 1]) { // blocks left standing along the edge: pale tops, dark faces
+    const Y = y * 26 + 12, h = hash2(y, e + Math.round(s.x0), 726); if (h > 0.72 || Y < s.y0 + 10 || Y > s.y1 - 8) continue; const X = e ? s.x1 - 5 : s.x0 + 5, w = 7, t = 7 + h * 9; if (X < r.x0 - 20 || X > r.x1 + 20 || Y < r.y0 - 30 || Y > r.y1 + 30) continue;
+    rrect(c, X - w + 3, Y - 4, w * 2, 10, 2, 'rgba(50,44,110,.35)'); rrect(c, X - w, Y - t - 4, w * 2, t + 6, 1.6, '#6f6a9e'); rrect(c, X - w + 0.8, Y - t - 4, w * 1.1, t + 5, 1.4, '#b3aed0'); rrect(c, X - w - 0.6, Y - t - 9, w * 2 + 1.2, 8, 2, '#e4e1f2'); c.fillStyle = '#ffffff'; c.fillRect(X - w + 1, Y - t - 9, w * 2 - 3, 1.4); if (h < 0.25) ell(c, X - 1, Y - t - 3, 5, 2.2, '#8fce9a'); }
+}
 function skPaintSky(c, r) {
   const g = skGeo(); c.clearRect(r.x0, r.y0, r.x1 - r.x0 + 0.5, r.y1 - r.y0 + 0.5); // open air is left clear: the backdrop behind it is drawn live
   // each island's own shade, far below on the clouds
-  for (const s of g.isles) if (skNear(s, r, 330)) { const w = (s.x1 - s.x0) / 2; skSoft(c, s.cx + 92, s.y1 + 142, w * 0.9, w * 0.3, 'rgba(66,70,168,.26)'); }
-  for (const s of [...g.isles].sort((a, b) => a.y1 - b.y1)) skUnder(c, s, r, SKPAL);
+  for (const s of g.isles) if (s.n < 400 && skNear(s, r, 330)) { const w = (s.x1 - s.x0) / 2; skSoft(c, s.cx + 92, s.y1 + 142, w * 0.9, w * 0.3, 'rgba(66,70,168,.26)'); }
+  for (const s of g.cause) skDrop(c, s, r, SKPAL, 34);
+  for (const s of [...g.isles].sort((a, b) => a.y1 - b.y1)) { const K = SKLOOK[s.th]; skUnder(c, s, r, K.rock ? Object.assign({}, SKPAL, { rock: K.rock[0], rockD: K.rock[1] }) : SKPAL, s.n > 300 ? 150 : 0); }
   // cloud bridges: solid, rounded, lit on top
   const cl = g.clouds.filter(([x, y]) => x * TILE > r.x0 - 90 && x * TILE < r.x1 + 60 && y * TILE > r.y0 - 100 && y * TILE < r.y1 + 60);
   const puffs = (dx, dy, rr, col, only) => { c.fillStyle = col; c.beginPath(); for (const [x, y] of cl) { const h = hash2(x, y, 435), h2 = hash2(x, y, 436); for (const [u, v, q] of [[10, 10, 15], [23, 12, 13.5], [12, 23, 13.5], [23, 23, 14.5]]) { const R = q * rr + h * 3; const X = x * TILE + u + (h - 0.5) * 7 + dx, Y = y * TILE + v + (h2 - 0.5) * 7 + dy; c.moveTo(X + R, Y); c.arc(X, Y, R, 0, TAU); } } c.fill(); };
@@ -258,31 +312,33 @@ function skPaintSky(c, r) {
     for (const [x, y] of cl) { const h = hash2(x, y, 437), h2 = hash2(x, y, 438); c.strokeStyle = 'rgba(150,174,226,.5)'; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath(); c.arc(x * TILE + 6 + h * 20, y * TILE + 8 + h2 * 16, 7 + h * 4, 0.25, 1.75); c.stroke(); if (h2 > 0.45) ell(c, x * TILE + 8 + h2 * 14, y * TILE + 6 + h * 16, 8, 4.5, 'rgba(255,255,255,.95)'); }
   }
   // the tops
+  skCauseway(c, r, g);
   const land = skAll(g.isles, r, 60); if (!land) return;
   for (const s of g.isles) if (skNear(s, r, 40)) { // turf hangs over the rim in rounded tufts
     const lip = (dy, rr, col) => { c.fillStyle = col; c.beginPath(); for (const pts of s.loops) for (let i = 0; i < pts.length; i += 2) { const a = pts[i], b = pts[(i + 1) % pts.length]; if (b[0] - a[0] > 0.5) continue; const mm = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; if (skG(Math.floor((a[0] - (b[1] - a[1]) / mm * 14) / TILE), Math.floor((a[1] + (b[0] - a[0]) / mm * 14) / TILE)) === G.STONE) continue; const h = hash2(Math.round(a[0]), Math.round(a[1]), 441); c.moveTo(a[0] + rr, a[1] + dy + h * 3); c.ellipse(a[0], a[1] + dy + h * 3, rr, rr * 0.86, 0, 0, TAU); } c.fill(); };
-    lip(5, 7.6, 'rgba(40,34,80,.45)'); lip(2.5, 7.2, '#4f9f86'); lip(-0.5, 6.4, '#83cf9c');
+    const K = SKLOOK[s.th]; lip(5, 7.6, 'rgba(40,34,80,.45)'); lip(2.5, 7.2, K.lip[0]); lip(-0.5, 6.4, K.lip[1]);
   }
   for (const s of g.isles) if (s.n > 14 && skNear(s, r, 60)) for (const pts of s.loops) for (let i = 0; i < pts.length; i += 7) { const a = pts[i], b = pts[(i + 1) % pts.length], h = hash2(i, s.n, 444); if (b[0] - a[0] > -1 || h > 0.42) continue; const l = 14 + h * 70; for (const [o, col, w] of [[1.4, 'rgba(30,24,70,.4)', 2.4], [0, '#4f9f7c', 2], [-0.6, '#a5e0a0', 0.8]]) { c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(a[0] + o, a[1] + 4); c.quadraticCurveTo(a[0] + o + 4, a[1] + l * 0.6, a[0] + o - 2 + h * 6, a[1] + l); c.stroke(); } for (let q = 1; q < l / 7; q++) ell(c, a[0] + (q % 2 ? 3 : -1.6), a[1] + 4 + q * 7, 2.6, 1.6, q % 2 ? '#7fcf95' : '#58ab84', q % 2 ? 0.5 : -0.5); }
-  skSlab(c, r, land, '#3f9f74', 'rgba(240,255,200,.9)', 'rgba(20,80,110,.55)', 3.2);
+  for (const s of g.isles) if (skNear(s, r, 60)) skSlab(c, r, s.path, SKLOOK[s.th].b[0], 'rgba(240,255,200,.9)', 'rgba(20,80,110,.55)', 3.2);
   c.save(); c.clip(land);
   const t0 = Math.floor(r.x0 / TILE) - 1, t1 = Math.floor(r.x1 / TILE) + 1, u0 = Math.floor(r.y0 / TILE) - 1, u1 = Math.floor(r.y1 / TILE) + 1;
   const grass = (x, y) => skG(x, y) === G.GRASS;
   const pp = skPathPts(), onP = (x, y) => SkY.pg.has(Math.round(x / 9) + ',' + Math.round(y / 9));
-  const lvlAt = (x, y) => { const X = Math.floor(x / TILE), Y = Math.floor(y / TILE); return grass(X, Y) && !W.face[ti(X, Y)] ? W.lv[ti(X, Y)] : -1; };
+  const lvlAt = (x, y) => { const X = Math.floor(x / TILE), Y = Math.floor(y / TILE); return grass(X, Y) && !W.face[ti(X, Y)] ? skRel(X, Y) : -1; };
+  const looks = new Set(); for (let y = u0; y <= u1; y++) for (let x = t0; x <= t1; x++) if (grass(x, y)) looks.add(skT(x, y));
   const turf = (L) => {
-    for (let y = u0; y <= u1; y++) for (let x = t0; x <= t1; x++) if (grass(x, y) && W.lv[ti(x, y)] === L) { const X = x * TILE + 16, Y = y * TILE + 16, v = skLum(X, Y); skSoft(c, X, Y, 24, 21, v > 0.5 ? 'rgba(168,220,96,' + (v * 0.6).toFixed(2) + ')' : 'rgba(18,84,100,' + ((0.55 - v) * 0.75).toFixed(2) + ')'); }
-    if (L === 0) { // paths worn by whoever lived up here
-      for (const [k, col, m] of [[1.22, 'rgba(26,74,72,.5)', 1.6], [1, '#a9825a', 0], [0.74, '#d3ab74', -1.4]]) { c.fillStyle = col; c.beginPath(); for (const [x, y, q] of pp) if (x > r.x0 - 20 && x < r.x1 + 20 && y > r.y0 - 20 && y < r.y1 + 20) { c.moveTo(x + m + q * k, y + m); c.ellipse(x + m, y + m, q * k, q * k * 0.84, 0, 0, TAU); } c.fill(); }
+    for (let y = u0; y <= u1; y++) for (let x = t0; x <= t1; x++) if (grass(x, y) && skRel(x, y) === L) { const K = SKLOOK[skT(x, y)], X = x * TILE + 16, Y = y * TILE + 16, v = skLum(X, Y); skSoft(c, X, Y, 24, 21, v > 0.5 ? 'rgba(' + K.hi + ',' + (v * 0.6).toFixed(2) + ')' : 'rgba(' + K.lo + ',' + ((0.55 - v) * 0.75).toFixed(2) + ')'); }
+    if (L <= 1) { // paths worn by whoever lived up here
+      for (const th of looks) for (const [k, col, m] of [[1.22, 'rgba(26,60,72,.42)', 1.6], [1, SKLOOK[th].path ? SKLOOK[th].path[0] : '#a9825a', 0], [0.74, SKLOOK[th].path ? SKLOOK[th].path[1] : '#d3ab74', -1.4]]) { c.fillStyle = col; c.beginPath(); for (const [x, y, q] of pp) if (skT(Math.floor(x / TILE), Math.floor(y / TILE)) === th && x > r.x0 - 20 && x < r.x1 + 20 && y > r.y0 - 20 && y < r.y1 + 20) { c.moveTo(x + m + q * k, y + m); c.ellipse(x + m, y + m, q * k, q * k * 0.84, 0, 0, TAU); } c.fill(); }
       pp.forEach(([x, y, q], i) => { if (x < r.x0 - 20 || x > r.x1 + 20 || y < r.y0 - 20 || y > r.y1 + 20) return; const h = hash2(i, 3, 631), h2 = hash2(i, 4, 631), X = x + (h - 0.5) * q * 1.6, Y = y + (h2 - 0.5) * q * 1.3, l = skLum(x, y); if (l > 0.55) skSoft(c, x, y, 11, 8, 'rgba(255,226,150,.16)'); else if (l < 0.3) skSoft(c, x, y, 11, 8, 'rgba(52,40,110,.17)'); if (h < 0.3) skRock(c, X, Y, 1.6 + h2 * 2.6, '#f3e6cc', '#b9a08c', '#7d6a7c'); else if (h > 0.86) ell(c, X, Y, 3, 1.4, 'rgba(112,76,60,.4)', h2 * 3); });
     }
-    skGrow(c, r, 'sky', (x, y) => (lvlAt(x, y) !== L || lvlAt(x - 5, y) !== L || lvlAt(x + 5, y) !== L || lvlAt(x, y - 9) < L ? 0 : L === 0 && onP(x, y) ? 0.05 : 1), 8.5);
+    for (const th of looks) skGrow(c, r, SKLOOK[th].k, (x, y) => (skT(Math.floor(x / TILE), Math.floor(y / TILE)) !== th || lvlAt(x, y) !== L || lvlAt(x - 5, y) !== L || lvlAt(x + 5, y) !== L || lvlAt(x, y - 9) < L ? 0 : L === 0 && onP(x, y) ? 0.05 : 1), 8.5, SKLOOK[th].f);
     for (let y = u0; y <= u1; y++) for (let x = t0; x <= t1; x++) { // stones and weeds, thickest at the foot of ledges and along the rim
-      if (!grass(x, y) || W.lv[ti(x, y)] !== L || W.face[ti(x, y)] || W.obj[ti(x, y)]) continue; const h = hash2(x, y, 641), h2 = hash2(x, y, 642), rim = !grass(x - 1, y) || !grass(x + 1, y) || faceAt(x, y - 1); if (h > (rim ? 0.34 : 0.07) || stepAt(x, y - 1)) continue; const X = x * TILE + 7 + h2 * 18, Y = y * TILE + 12 + hash2(x, y, 643) * 14; if (onP(X, Y)) continue; const T = skTufts('sky'), l = clamp(Math.floor(skLum(X, Y) * 4), 0, 3);
+      if (!grass(x, y) || skRel(x, y) !== L || W.face[ti(x, y)] || W.obj[ti(x, y)]) continue; const h = hash2(x, y, 641), h2 = hash2(x, y, 642), rim = !grass(x - 1, y) || !grass(x + 1, y) || faceAt(x, y - 1); if (h > (rim ? 0.34 : 0.07) || stepAt(x, y - 1)) continue; const X = x * TILE + 7 + h2 * 18, Y = y * TILE + 12 + hash2(x, y, 643) * 14; if (onP(X, Y)) continue; const T = skTufts(SKLOOK[skT(x, y)].k), l = clamp(Math.floor(skLum(X, Y) * 4), 0, 3);
       const s2 = 5 + h2 * 5; skRock(c, X, Y, s2, '#f0ecf6', '#a9a3c6', '#605a92'); if (h2 > 0.4) skRock(c, X + s2 * 1.2, Y + 3, s2 * 0.55, '#f0ecf6', '#a9a3c6', '#605a92'); ell(c, X - s2 * 0.3, Y - s2 * 0.62, s2 * 0.42, s2 * 0.2, '#8fd48a'); for (let k = 0; k < 4; k++) skTuft(c, T, X - s2 + k * s2 * 0.75, Y + s2 * 0.55 + (k % 2) * 2, l, (k * 5 + x) % 14, 0.62); }
   };
   turf(0);
-  c.restore();
+  c.restore(); skRim(c, r, g.isles);
   for (const [fx, y0, y1] of SkY.falls || []) if (fx * TILE > r.x0 - 60 && fx * TILE < r.x1 + 60) { // a spring that runs to the rim and over it
     const X = fx * TILE + 16, Y = y0 * TILE + 14, E = (y1 + 1) * TILE + 2; const pool = new Path2D(); pool.moveTo(X - 9, E); pool.bezierCurveTo(X - 8, Y + 34, X - 30, Y + 18, X - 25, Y - 2); pool.bezierCurveTo(X - 20, Y - 19, X + 20, Y - 19, X + 25, Y - 2); pool.bezierCurveTo(X + 30, Y + 18, X + 8, Y + 34, X + 9, E); pool.closePath();
     c.save(); c.clip(land); c.lineWidth = 6; c.strokeStyle = '#7a6a78'; c.stroke(pool); c.lineWidth = 1.4; c.strokeStyle = 'rgba(255,255,240,.6)'; c.save(); c.translate(2.5, 3); c.stroke(pool); c.restore(); c.clip(pool); c.fillStyle = '#66c4ea'; c.fillRect(X - 40, Y - 30, 80, E - Y + 40); skSoft(c, X, Y, 17, 10, 'rgba(30,110,190,.6)'); c.fillStyle = 'rgba(40,60,140,.45)'; c.fill(skBut(pool, r, 4, 7), 'evenodd'); c.restore();
@@ -292,8 +348,10 @@ function skPaintSky(c, r) {
   if (mar) {
     skSlab(c, r, mar, '#c9cfe2', 'rgba(255,255,255,.95)', 'rgba(72,70,134,.55)', 4);
     c.save(); c.clip(mar);
-    const mx = 64.5 * TILE, my = 174.5 * TILE;
-    if (mx + 260 > r.x0 && mx - 260 < r.x1 && my + 250 > r.y0 && my - 250 < r.y1) {
+    { const pv = skAll(g.marble.filter((m) => !m.plaza && m.n >= 12), r, 40); if (pv) { c.save(); c.clip(pv); skPave(c, r, 0); c.restore(); } }
+    const mx = SKY_AT.stone[0] * TILE, my = SKY_AT.stone[1] * TILE; const plz = skAll(g.marble.filter((m) => m.plaza), r, 40);
+    if (plz && mx + 260 > r.x0 && mx - 260 < r.x1 && my + 250 > r.y0 && my - 250 < r.y1) {
+      c.save(); c.clip(plz);
       const rings = [0, 46, 78, 112, 146, 180, 226];
       for (let k = 1; k < rings.length; k++) {
         const a0 = rings[k - 1], a1 = rings[k], n = k === 1 ? 1 : 6 + k * 4;
@@ -306,22 +364,20 @@ function skPaintSky(c, r) {
       const gold = (o, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.arc(mx + o, my + o, 95, 0, TAU); c.stroke(); for (const s of [-1, 1]) for (let k = 0; k < 4; k++) { c.beginPath(); c.moveTo(mx + o + s * 5, my + o + 14 - k * 5); c.quadraticCurveTo(mx + o + s * (22 + k * 2), my + o + 10 - k * 11, mx + o + s * (38 - k * 6), my + o - 6 - k * 9); c.stroke(); } };
       gold(1.2, 'rgba(80,60,110,.55)', 3.4); gold(0, '#d9ab4e', 2.6); gold(-0.7, 'rgba(255,240,190,.9)', 0.9);
       for (let k = 0; k < 26; k++) { const a = hash2(k, 7, 443) * TAU, d = 60 + hash2(k, 8, 443) * 150, X = mx + Math.cos(a) * d, Y = my + Math.sin(a) * d; skSoft(c, X, Y, 26, 15, k % 3 ? 'rgba(110,114,176,.16)' : 'rgba(255,255,255,.34)', a); if (k % 4 === 0 && d > 150) { ell(c, X, Y, 8, 4.5, '#7cc79a', a); ell(c, X - 1.5, Y - 1.5, 4.5, 2.4, '#b4e8ae', a); } }
+      c.restore();
     }
     for (const s of g.marble) if (s.n < 12 && skNear(s, r)) { c.strokeStyle = 'rgba(92,90,150,.5)'; c.lineWidth = 2; c.beginPath(); c.arc(s.cx, s.cy, 20, 0, TAU); c.stroke(); c.strokeStyle = '#d9ab4e'; c.lineWidth = 1.6; c.beginPath(); c.arc(s.cx, s.cy, 14, 0, TAU); c.stroke(); }
     c.restore();
   }
   // raised tiers: shadow on the ground, a rock face, then a lighter top
-  LV_ZONES[B.SKY] = 1;
-  for (const [L, top, foot] of [[1, g.t1, g.f1], [2, g.t2, g.f2]]) {
+  for (let L = 1; L <= 3; L++) { const top = g.top[L], foot = g.foot[L];
     const f = skAll(foot, r, 60), t = skAll(top, r, 60); if (!f || !t) continue;
     skCast(c, f, land, 15, '#7f7cc4', 0.62);
-    for (let y = u0; y <= u1; y++) for (let x = t0; x <= t1; x++) if (inMap(x, y) && W.face[ti(x, y)] && W.lv[ti(x, y)] === L - 1 && skInSky(x, y)) { lvPaint(c, x, y); if (W.step[ti(x, y)] === 1) { lvShade(c, () => c.fillRect(x * TILE, y * TILE + TILE, TILE, 3), 0.4); } }
-    c.save(); c.lineWidth = 5; c.strokeStyle = '#8a83ac'; c.lineJoin = 'round'; c.stroke(t); c.restore();
-    skSlab(c, r, t, L === 1 ? '#54b277' : '#6cc07a', 'rgba(255,255,214,1)', 'rgba(20,84,110,.55)', 3);
-    c.save(); c.clip(t); turf(L); c.restore();
-    for (let y = u0; y <= u1; y++) for (let x = t0; x <= t1; x++) if (inMap(x, y) && W.face[ti(x, y)] && W.lv[ti(x, y)] === L - 1 && skInSky(x, y) && (W.step[ti(x, y)] === 1)) { c.fillStyle = '#e4dfcf'; c.fillRect(x * TILE, y * TILE - 4, TILE + 0.5, 4.2); c.fillStyle = 'rgba(255,255,255,.6)'; c.fillRect(x * TILE, y * TILE - 4, TILE + 0.5, 1.2); }
+    c.save(); c.clip(f); for (const q of g.walls.concat(g.flights)) if (q[3] === L) skWall(c, r, q); c.restore();
+        for (const s of top) if (skNear(s, r, 60)) skSlab(c, r, s.path, SKLOOK[skT(Math.floor(s.cx / TILE), Math.floor(s.cy / TILE))].b[L], 'rgba(255,255,214,1)', 'rgba(20,84,110,.55)', 3);
+    c.save(); c.clip(t); { const pv = skAll(g.marble.filter((m) => !m.plaza && m.n >= 12), r, 40); if (pv) { c.save(); c.clip(pv); skPave(c, r, L); c.restore(); } } turf(L); c.restore();
+    skKerb(c, r, top); for (const q of g.flights) if (q[3] === L) skStairs(c, r, q);
   }
-  delete LV_ZONES[B.SKY];
   c.save(); c.clip(land); c.globalCompositeOperation = 'multiply'; // trees and columns: shade broken up by the gaps in the leaves, painted here so it never falls on open air
   for (const [x, y] of SkY.trees || []) if (x > r.x0 - 90 && x < r.x1 + 90 && y > r.y0 - 60 && y < r.y1 + 60) { c.fillStyle = 'rgba(92,112,186,.42)'; c.beginPath(); for (let k = 0; k < 11; k++) { const a = hash2(k, Math.round(x), 671) * TAU, q = Math.sqrt(hash2(k, Math.round(y), 672)); const X = x + 22 + Math.cos(a) * q * 28, Y = y + 9 + Math.sin(a) * q * 9 + Math.cos(a) * 3; c.moveTo(X + 13, Y); c.ellipse(X, Y, 13, 7, 0.2, 0, TAU); } c.fill(); c.fillStyle = 'rgba(70,84,170,.45)'; c.beginPath(); c.ellipse(x + 6, y + 3, 15, 6, 0.2, 0, TAU); c.fill(); }
   for (const p of W.props) if (p.kind === 'skpillar' && p.x > r.x0 - 60 && p.x < r.x1 + 60 && p.y > r.y0 - 40 && p.y < r.y1 + 40) { const h = 74 * p.hh, { x, y } = p; c.fillStyle = 'rgba(110,104,190,.62)'; c.beginPath(); c.moveTo(x - 9, y + 4); c.lineTo(x + 9, y - 4); c.lineTo(x + 14 + h * 0.7, y - 4 + h * 0.36); c.lineTo(x - 2 + h * 0.7, y + 5 + h * 0.36); c.closePath(); c.fill(); }
@@ -625,9 +681,20 @@ function skBackHollow() {
   { const [cv, c] = skCv(512, 512), r = mulberry(5); for (let i = 0; i < 230; i++) { const q = r(); circ(c, r() * 512, r() * 512, 0.5 + q * q * 1.5, q > 0.8 ? '#f4e0ff' : q > 0.4 ? 'rgba(196,160,255,.8)' : 'rgba(130,100,210,.7)'); } b.stars = cv; }
   b.isles = [[2, 0], [0, 2], [3, 0], [1, 0], [2, 1], [3, 1]].map(([k, n]) => skFarIsle(k, n, '58,34,100', 0.36, HOLPAL)); return b;
 }
-const skTile = (c, v, ox, oy, z, V) => { const k = c.getTransform().a, s = Math.round(v.width * z * k) / k, sn = (q) => Math.round(q * k) / k; const X0 = V.x + sn((((ox % s) + s) % s) - s), Y0 = V.y + sn((((oy % s) + s) % s) - s); for (let X = X0; X < V.x + V.w; X += s) for (let Y = Y0; Y < V.y + V.h; Y += s) c.drawImage(v, X, Y, s, s); }; // whole pixels, so no seams
+/** A repeating layer, slid by any fraction of a pixel. The cuts between tiles stay on whole pixels (so no seams) and the picture itself
+    moves inside them; it used to be snapped to whole pixels, and each layer jumped at a different moment as you walked. */
+function skTile(c, v, ox, oy, z) {
+  const N = v.width, M = 4; let q = v.skPad;
+  if (!q) { q = v.skPad = document.createElement('canvas'); q.width = q.height = N + M * 2; const d = q.getContext('2d'); for (const a of [-N, 0, N]) for (const b of [-N, 0, N]) d.drawImage(v, M + a, M + b); } // a border of its own far side, for the smoothing to reach into
+  const k = c.getTransform().a, u = z * k, s = N * u, cw = c.canvas.width, ch = c.canvas.height, m = (a) => (((a * k) % s) + s) % s - s, fx = m(ox), fy = m(oy);
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+  for (let i = 0; fx + i * s < cw; i++) { const x0 = Math.max(0, Math.round(fx + i * s)), x1 = Math.min(cw, Math.round(fx + (i + 1) * s)); if (x1 <= x0) continue;
+    for (let j = 0; fy + j * s < ch; j++) { const y0 = Math.max(0, Math.round(fy + j * s)), y1 = Math.min(ch, Math.round(fy + (j + 1) * s)); if (y1 <= y0) continue;
+      c.drawImage(q, (x0 - fx - i * s) / u + M, (y0 - fy - j * s) / u + M, (x1 - x0) / u, (y1 - y0) / u, x0, y0, x1 - x0, y1 - y0); } }
+  c.restore();
+}
 // far islands: [home x, home y in tiles, picture, size, how closely it follows the ground]
-const SK_FAR = [[20, 168, 1, 0.55, 0.5], [48, 163, 0, 0.5, 0.45], [12, 180, 3, 0.62, 0.55], [38, 172, 4, 0.42, 0.42], [40, 188, 2, 0.6, 0.55], [74, 188, 0, 0.72, 0.6], [22, 188, 5, 0.6, 0.5], [54, 172, 5, 0.5, 0.5], [44, 205, 0, 0.62, 0.55], [68, 200, 6, 0.75, 0.62], [58, 202, 1, 0.7, 0.55], [22, 207, 6, 0.55, 0.5], [8, 190, 4, 0.5, 0.45], [76, 176, 1, 0.8, 0.6], [36, 200, 3, 0.36, 0.38], [28, 163, 2, 0.36, 0.38]];
+const SK_FAR = (() => { const o = [], r = mulberry(5190); for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) { const z = 0.36 + r() * 0.42; o.push([6 + i * 20.5 + (r() - 0.5) * 15 + (j % 2) * 8, 526 + j * 18 + (r() - 0.5) * 12, Math.floor(r() * 7), z, 0.3 + z * 0.42]); } return o.sort((a, b) => a[4] - b[4]); })();
 const HOL_FAR = [[100, 234, 0, 0.7, 0.6], [112, 254, 1, 0.8, 0.62], [126, 230, 2, 0.6, 0.5], [146, 246, 3, 0.8, 0.6], [164, 238, 4, 0.8, 0.6], [142, 214, 5, 0.6, 0.55], [168, 214, 1, 0.6, 0.55], [90, 240, 3, 0.6, 0.5], [120, 220, 4, 0.55, 0.5], [156, 256, 2, 0.7, 0.55], [106, 226, 5, 0.45, 0.42]];
 /** The backdrop is painted at half size and laid down in one piece: cheap, and the softness reads as distance. */
 function skDrawBack(c, where) {
@@ -638,21 +705,21 @@ function skPaintBack(c, where) {
   const m = c.getTransform(), V = { x: -m.e / m.a, y: -m.f / m.a, w: c.canvas.width / m.a, h: c.canvas.height / m.a }, t = Game.time, mx = V.x + V.w / 2, my = V.y + V.h / 2;
   const far = (list, pics) => { for (const [hx, hy, k, z, p] of list) { const X = hx * TILE + (mx - hx * TILE) * (1 - p), Y = hy * TILE + (my - hy * TILE) * (1 - p) + Math.sin(t * 0.3 + hx) * 4, w = 300 * z, h = 340 * z; if (X + w / 2 < V.x || X - w / 2 > V.x + V.w || Y + h * 0.7 < V.y || Y - h * 0.4 > V.y + V.h) continue; c.drawImage(pics[k], X - w / 2, Y - h * 0.36, w, h); } };
   if (where === 1) {
-    const b = skBack(), kx = clamp(V.x / (84 * TILE - V.w), 0, 1), ky = clamp((V.y - 158 * TILE) / (60 * TILE - V.h), 0, 1), s = Math.max((V.w + 260) / b.world.width, (V.h + 220) / b.world.height), ww = b.world.width * s, wh = b.world.height * s;
+    const b = skBack(), kx = clamp(V.x / (176 * TILE - V.w), 0, 1), ky = clamp((V.y - 520 * TILE) / (160 * TILE - V.h), 0, 1), s = Math.max((V.w + 520) / b.world.width, (V.h + 440) / b.world.height), ww = b.world.width * s, wh = b.world.height * s;
     c.drawImage(b.world, V.x - (ww - V.w) * kx, V.y - (wh - V.h) * ky, ww, wh); { const g0 = c.createRadialGradient(V.x, V.y, 10, V.x, V.y, V.w * 0.9); g0.addColorStop(0, 'rgba(255,214,130,.3)'); g0.addColorStop(1, 'rgba(255,214,130,0)'); c.globalCompositeOperation = 'lighter'; c.fillStyle = g0; c.fillRect(V.x, V.y, V.w, V.h); c.globalCompositeOperation = 'source-over'; }
-    c.globalAlpha = 0.92; skTile(c, b.sea, -V.x * 0.3 + t * 3, -V.y * 0.3, 1.5, V); c.globalAlpha = 1;
+    c.globalAlpha = 0.92; skTile(c, b.sea, -V.x * 0.3 + t * 3, -V.y * 0.3, 1.5); c.globalAlpha = 1;
     { const X = V.x + V.w * (0.5 + Math.sin(t * 0.045) * 0.75), Y = V.y + V.h * (0.52 + Math.cos(t * 0.031) * 0.34), dr = Math.cos(t * 0.045) >= 0 ? 1 : -1; c.save(); c.translate(X, Y); c.scale(dr * 0.62, 0.62); c.rotate(Math.sin(t * 0.5) * 0.04); c.globalAlpha = 0.85; c.drawImage(b.whale, -210, -95); c.restore(); } // the last guardian, slow and vast
     far(SK_FAR, b.isles);
-    if (Perf.quality >= 0.65) { c.globalAlpha = 0.22; skTile(c, b.wisp, -V.x * 0.55 + t * 6, -V.y * 0.55, 1.7, V); c.globalAlpha = 1; }
-    skTile(c, b.heaps, -V.x * 0.76 + t * 9, -V.y * 0.76, 1, V);
-    const g = c.createLinearGradient(0, 160 * TILE, 0, 212 * TILE); g.addColorStop(0, 'rgba(20,84,210,.2)'); g.addColorStop(0.55, 'rgba(90,120,230,.05)'); g.addColorStop(1, 'rgba(255,140,160,.24)'); c.fillStyle = g; c.fillRect(V.x, V.y, V.w, V.h);
+    if (Perf.quality >= 0.65) { c.globalAlpha = 0.22; skTile(c, b.wisp, -V.x * 0.55 + t * 6, -V.y * 0.55, 1.7); c.globalAlpha = 1; }
+    skTile(c, b.heaps, -V.x * 0.76 + t * 9, -V.y * 0.76, 1);
+    const g = c.createLinearGradient(0, 520 * TILE, 0, 680 * TILE); g.addColorStop(0, 'rgba(20,84,210,.2)'); g.addColorStop(0.55, 'rgba(90,120,230,.05)'); g.addColorStop(1, 'rgba(255,140,160,.24)'); c.fillStyle = g; c.fillRect(V.x, V.y, V.w, V.h);
     for (let i = 0; i < 7; i++) { const u = ((t * 14 + i * 13) % 900) - 40, X = V.x + u, Y = V.y + V.h * 0.42 + (i % 2 ? i : -i) * 5 - u * 0.12, f = Math.sin(t * 7 + i) * 2.6; c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(X - 5, Y - f); c.quadraticCurveTo(X - 2, Y - 2.4, X, Y); c.quadraticCurveTo(X + 2, Y - 2.4, X + 5, Y - f); c.stroke(); }
     return;
   }
   const b = skBackHollow(), g = c.createLinearGradient(0, V.y, 0, V.y + V.h); g.addColorStop(0, '#1b0f36'); g.addColorStop(1, '#0a0518'); c.fillStyle = g; c.fillRect(V.x, V.y, V.w, V.h);
-  skTile(c, b.gas, -V.x * 0.2 + t * 4, -V.y * 0.2, 1.7, V);
+  skTile(c, b.gas, -V.x * 0.2 + t * 4, -V.y * 0.2, 1.7);
   { const X = ARENA[0] + (mx - ARENA[0]) * 0.66, Y = ARENA[1] + (my - ARENA[1]) * 0.66 + 20, R = 620; c.save(); c.translate(X, Y); c.scale(1, 0.8); c.rotate(-t * 0.05); c.globalAlpha = 0.95; c.drawImage(b.storm, -R, -R, R * 2, R * 2); c.restore(); }
-  skTile(c, b.stars, -V.x * 0.34, -V.y * 0.34, 1, V);
+  skTile(c, b.stars, -V.x * 0.34, -V.y * 0.34, 1);
   { const q = t % 6.5; if (q < 0.34) { const n = Math.floor(t / 6.5), X = V.x + V.w * (0.15 + hash2(n, 1, 591) * 0.7), a = (Math.sin(q * 60) * 0.3 + 0.7) * (1 - q / 0.34); c.lineCap = 'round'; for (const [w, col] of [[9, 'rgba(170,90,255,' + a * 0.3 + ')'], [2.2, 'rgba(250,232,255,' + a + ')']]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); let u = X, v = V.y - 10; c.moveTo(u, v); for (let i = 0; i < 11; i++) { u += (hash2(n, i, 592) - 0.46) * 60; v += V.h / 10; c.lineTo(u, v); if (i === 4 || i === 6) { c.lineTo(u + 46, v + 34); c.moveTo(u, v); } } c.stroke(); } } }
   far(HOL_FAR, b.isles);
 }
@@ -696,7 +763,7 @@ const skCrystal = SAGA_PROP.crystal, skStone0 = SAGA_PROP.sstone, skDoor0 = SAGA
 Object.assign(SAGA_PROP, {
   sktree(c, p, x, y, t) {
     const hide = Game.mode === 'play' && Math.abs(P.x - x) < 34 && P.y < y - 2 && P.y > y - 92, sw = Math.sin(t * 0.9 + x) * 0.012; c.save(); if (hide) c.globalAlpha = 0.42; c.translate(x, y + 3); c.transform(1, 0, sw, 1, 0, 0); c.drawImage(skTreeSprite(p.v), -58, -116, 116, 125); c.restore();
-    for (let i = 0; i < 3; i++) { const q = (t * 0.13 + i / 3 + x * 0.01) % 1; ell(c, x - 18 + i * 17 + q * 34 + Math.sin(t * 1.7 + i * 2) * 6, y - 56 + q * 62, 2, 1.2, 'rgba(' + (p.v === 1 ? '214,240,130' : '255,206,226') + ',' + (0.95 * Math.sin(q * Math.PI)).toFixed(2) + ')', t * 2 + i); } // petals let go on the wind
+    for (let i = 0; i < 3; i++) { const q = (t * 0.13 + i / 3 + x * 0.01) % 1; ell(c, x - 18 + i * 17 + q * 34 + Math.sin(t * 1.7 + i * 2) * 6, y - 56 + q * 62, 2, 1.2, 'rgba(' + ['255,206,226', '214,240,130', '226,220,255', '255,196,96', '150,170,190', '255,255,255'][p.v] + ',' + (0.95 * Math.sin(q * Math.PI)).toFixed(2) + ')', t * 2 + i); } // petals let go on the wind
   },
   skpillar(c, p, x, y) {
     const h = 74 * p.hh, whole = p.hh === 1;
@@ -735,7 +802,7 @@ Object.assign(SAGA_PROP, {
     if (n >= 5 && !has) { const b = Math.sin(t * 2) * 2; skGlow(c, x, y - 66 + b, 52, '#ffc878', 0.8); poly(c, [x - 4, y - 46 + b, x, y - 90 + b, x, y - 46 + b], '#fff0d0'); poly(c, [x + 4, y - 46 + b, x, y - 90 + b, x, y - 46 + b], '#f0a050'); rrect(c, x - 9, y - 48 + b, 18, 4, 1.5, '#cfa75a'); rrect(c, x - 1.8, y - 44 + b, 3.6, 8, 1, '#8a6a34'); }
   },
   zdoor(c, p, x, y, t) {
-    if (p.look === 'stair') { // a stair of cut cloud-stone, each step a solid block
+    if (p.look === 'stair' && !p.well) { // a stair of cut cloud-stone, each step a solid block
       c.save(); c.globalCompositeOperation = 'multiply'; ell(c, x + 16, y + 2, 32, 9, 'rgba(110,112,190,.55)', 0.16); c.restore(); skGlow(c, x, y - 44, 38 + Math.sin(t * 2) * 3, '#ffffff', 0.55);
       for (let i = 5; i >= 0; i--) { const w = 23 - i * 2, Y = y - 3 - i * 8.4; rrect(c, x - w, Y - 2, w * 2, 9, 2, '#8492c4'); c.fillStyle = '#6474ac'; c.fillRect(x + w * 0.4, Y + 1, w * 0.6, 6); rrect(c, x - w, Y - 5, w * 2, 6, 2, '#dfe8fb'); c.fillStyle = '#ffffff'; c.fillRect(x - w + 1, Y - 5, w * 2 - 6, 1.7); }
       return; }
@@ -820,6 +887,7 @@ function skVaneStrike(c, s, k) {
 function skFx(c, tx0, ty0, tx1, ty1, t) {
   if (Game.mode !== 'play') return;
   const x0 = tx0 * TILE, x1 = tx1 * TILE, y0 = ty0 * TILE, y1 = ty1 * TILE, a = skAt(P), see = (x, y, m) => x > x0 - m && x < x1 + m && y > y0 - m && y < y1 + m;
+  if (a === 1) SkyB.draw(c, see, t);
   if (a === 1) for (const [fx, , y1] of SkY.falls || []) { // water leaving an island: a long fall that turns to mist
     const X = fx * TILE + 16, Y = (y1 + 1) * TILE; if (!see(X, Y, 200)) continue; const g = c.createLinearGradient(0, Y, 0, Y + 210); g.addColorStop(0, 'rgba(120,206,244,.95)'); g.addColorStop(0.25, 'rgba(206,240,255,.85)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(X - 9, Y - 6); c.quadraticCurveTo(X - 10, Y + 90, X - 20, Y + 210); c.lineTo(X + 20, Y + 210); c.quadraticCurveTo(X + 10, Y + 90, X + 9, Y - 6); c.fill();
     c.lineCap = 'round'; for (let k = 0; k < 10; k++) { const p = (t * (0.7 + (k % 3) * 0.16) + k * 0.37) % 1, u = (k - 4.5) * (1.7 + p * 2.2); line(c, X + u, Y + p * 180, X + u * 1.06, Y + p * 180 + 16, 'rgba(255,255,255,' + (0.85 * (1 - p)).toFixed(2) + ')', 1.7); }
@@ -834,12 +902,20 @@ function skFx(c, tx0, ty0, tx1, ty1, t) {
   if (a === 3) for (const s of shots) if (!s.friendly && see(s.x, s.y, 20)) { skGlow(c, s.x, s.y, 22, '#a850ff', 0.9); circ(c, s.x, s.y, 5, '#3a1466'); }
 }
 
+/** The storm front: the light goes, rain drives across, and now and then the whole sky blinks. */
+function skStorm(x0, y0, vw, vh) {
+  const g = groundAtPx(P.x, P.y); if (g === G.GRASS || g === G.STONE) SkY.stormTo = skT(Math.floor(P.x / TILE), Math.floor(P.y / TILE)) === TH.STORM ? 1 : 0; const m = SkY.storm = lerp(SkY.storm || 0, SkY.stormTo || 0, 0.02); if (m < 0.02) return;
+  const t = Game.time, u = t % 5.3; ctx.fillStyle = 'rgba(26,26,86,' + (0.3 * m).toFixed(3) + ')'; ctx.fillRect(x0, y0, vw, vh);
+  ctx.strokeStyle = 'rgba(206,220,255,' + (0.42 * m).toFixed(3) + ')'; ctx.lineWidth = 1.1; ctx.beginPath(); const n = Math.round(vw * vh / 5200), w = Saga.gust ? Saga.windDir * 14 : -5; for (let i = 0; i < n; i++) { const X = x0 + hash2(i, 1, 761) * (vw + 60) - 30, k = (hash2(i, 2, 761) + t * (1.5 + hash2(i, 3, 761) * 0.6)) % 1, Y = y0 - 20 + k * (vh + 40); ctx.moveTo(X + w * k * 3, Y); ctx.lineTo(X + w * k * 3 + w * 0.7, Y + 13); } ctx.stroke();
+  if (u < 0.22) { ctx.fillStyle = 'rgba(226,232,255,' + (0.26 * m * (1 - u / 0.22)).toFixed(3) + ')'; ctx.fillRect(x0, y0, vw, vh); }
+}
+
 // ---------- Hooks ----------
 {
   const gw = genWorld; genWorld = function () { gw(); skTiers(); SkY.g = null; SkY.lamps = null; };
   const gc = getChunk; getChunk = function (cx, cy) {
     if (cy < 20) return gc(cx, cy);
-    const n = S ? S.stones || 0 : 0; if (n !== SkY.stones) { SkY.stones = n; for (const k of [...chunks.keys()]) if (+k.split(',')[1] >= 25) chunks.delete(k); } // the Hollow wakes as Stones come free
+    const n = S ? S.stones || 0 : 0; if (n !== SkY.stones) { SkY.stones = n; for (const k of [...chunks.keys()]) if (+k.split(',')[1] >= 25 && +k.split(',')[1] < 34) chunks.delete(k); } // the Hollow wakes as Stones come free
     if (SkY.due) { SkY.due = 0; const a = skAt(P); if (a & 1) skDrawBack(ctx, a); } // the first chunk of a frame: the backdrop goes down before it
     const key = cx + ',' + cy, old = chunks.get(key); if (old) return old;
     const c4 = [[cx * CH, cy * CH], [(cx + 1) * CH - 1, cy * CH], [cx * CH, (cy + 1) * CH - 1], [(cx + 1) * CH - 1, (cy + 1) * CH - 1]], all = Object.values(SK_AREAS).flat(); let cv;
@@ -847,13 +923,13 @@ function skFx(c, tx0, ty0, tx1, ty1, t) {
     skChunk(cv, cx, cy); return cv;
   };
   const bs = buildSprites; buildSprites = function () {
-    bs(); Spr.bio = Spr.bio || {}; const list = []; for (let v = 0; v < 4; v++) { const [cv, c] = skCv(80, 72); c.scale(2, 2); const T = skTufts('sky'), rnd = mulberry(40 + v); for (let k = 0; k < 9; k++) skTuft(c, T, 9 + rnd() * 22, 20 + k * 1.5, 1 + Math.floor(k / 3) + (rnd() > 0.6 ? 1 : 0), Math.floor(rnd() * 14), 1.05 + rnd() * 0.35); for (let k = 0; k < 3; k++) { const x = 8 + rnd() * 24, y = 7 + rnd() * 9; for (let m = 0; m < 5; m++) circ(c, x + Math.cos(m * 1.257) * 2, y + Math.sin(m * 1.257) * 1.7, 1.4, ['#ffd3ec', '#ffffff', '#fff2a0', '#cfe6ff'][v]); circ(c, x, y, 1.1, '#f2a03c'); } list.push({ cv, w: 40, h: 36, ax: 20, ay: 33 }); }
-    Spr.bio[B.SKY] = Object.assign(Spr.bio[B.SKY] || {}, { [O.TALLGRASS]: list });
+    bs(); Spr.bio = Spr.bio || {}; const tall = (kind, F) => { const list = []; for (let v = 0; v < 4; v++) { const [cv, c] = skCv(104, 76); c.scale(2, 2); const T = skTufts(kind), rnd = mulberry(40 + v); for (let k = 0; k < 9; k++) skTuft(c, T, 15 + rnd() * 22, 20 + k * 1.5, 1 + Math.floor(k / 3) + (rnd() > 0.6 ? 1 : 0), Math.floor(rnd() * 14), 1.05 + rnd() * 0.35); for (let k = 0; k < 3; k++) { const x = 14 + rnd() * 24, y = 7 + rnd() * 9; for (let m = 0; m < 5; m++) circ(c, x + Math.cos(m * 1.257) * 2, y + Math.sin(m * 1.257) * 1.7, 1.4, F[v]); circ(c, x, y, 1.1, '#f2a03c'); } list.push({ cv, w: 52, h: 38, ax: 26, ay: 33 }); } return list; };
+    Spr.bio[B.SKY] = Object.assign(Spr.bio[B.SKY] || {}, { [O.TALLGRASS]: tall('sky', ['#ffd3ec', '#ffffff', '#fff2a0', '#cfe6ff']), [O.FERN]: tall('garden', SKLOOK[1].f), [O.REED]: tall('gold', SKLOOK[3].f), [O.DRYBUSH]: tall('storm', SKLOOK[4].f) });
   };
   const uv = updateVeil; updateVeil = function (dt) { SkY.due = Game.mode === 'play' && Game.dbgBack !== 0 ? 1 : 0; return uv(dt); };
   const ahead = () => { // paint the next chunks before the hero gets there, one at a time, so walking never stutters
     if (Game.mode !== 'play' || !skAt(P)) return; const cs = CH * TILE, hw = Game.vw / Game.cam.scale / 2, hh = Game.vh / Game.cam.scale / 2, px = Game.cam.x + P.fx * (P.moving ? 150 : 60), py = Game.cam.y + P.fy * (P.moving ? 150 : 60);
-    for (let y = Math.floor((py - hh) / cs); y <= Math.floor((py + hh) / cs); y++) for (let x = Math.floor((px - hw) / cs); x <= Math.floor((px + hw) / cs); x++) if (y >= 20 && y < 34 && x >= 0 && x < 22 && !chunks.has(x + ',' + y)) { getChunk(x, y); return; }
+    for (let y = Math.floor((py - hh) / cs); y <= Math.floor((py + hh) / cs); y++) for (let x = Math.floor((px - hw) / cs); x <= Math.floor((px + hw) / cs); x++) if (((y >= 20 && y < 34) || (y >= 65 && y < 85)) && x >= 0 && x < 22 && !chunks.has(x + ',' + y)) { getChunk(x, y); return; }
   };
   const sg = sagaGroundFx; sagaGroundFx = function (c, a, b, d, e, t) { sg(c, a, b, d, e, t); skFx(c, a, b, d, e, t); if ((SkY.tick = (SkY.tick || 0) + 1) % 6 === 0) ahead(); };
   // From inside the Vault nothing beyond its rock can be seen (the sky and the Hollow lie next to it on the map).
@@ -866,7 +942,7 @@ function skFx(c, tx0, ty0, tx1, ty1, t) {
     const a = Game.mode === 'play' ? skAt(P) : 0; if (!a) return dl(x0, y0, s);
     const beams = (x, y, w, h, al) => { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = al; ctx.drawImage(skBack().rays, x, y, w, h); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; };
     const grade = (hi, lo) => { const w = Game.vw / Game.cam.scale, h = Game.vh / Game.cam.scale, g = ctx.createLinearGradient(x0, y0, x0 + w, y0 + h); g.addColorStop(0, hi); g.addColorStop(0.5, hi.replace(/[^,]+\)$/, '0)')); g.addColorStop(0.5, lo.replace(/[^,]+\)$/, '0)')); g.addColorStop(1, lo); ctx.fillStyle = g; ctx.fillRect(x0, y0, w, h); }; // warm toward the light, cool away from it
-    if (a === 1) { dl(x0, y0, s); grade('rgba(255,220,120,.1)', 'rgba(20,26,120,.24)'); const vw = Game.vw / Game.cam.scale, vh = Game.vh / Game.cam.scale, day = 1 - nightAmount() * 0.75; ctx.save(); ctx.transform(1, 0, -0.62, 1, 0.62 * (y0 + vh * 0.5), 0); beams(x0 - vw * 0.2 + Math.sin(Game.time * 0.1) * 24, y0 - 6, vw * 1.3, vh * 1.05, (0.36 + Math.sin(Game.time * 0.5) * 0.05) * day); ctx.restore(); return; }
+    if (a === 1) { dl(x0, y0, s); grade('rgba(255,220,120,.1)', 'rgba(20,26,120,.24)'); const vw = Game.vw / Game.cam.scale, vh = Game.vh / Game.cam.scale, day = 1 - nightAmount() * 0.75; ctx.save(); ctx.transform(1, 0, -0.62, 1, 0.62 * (y0 + vh * 0.5), 0); beams(x0 - vw * 0.2 + Math.sin(Game.time * 0.1) * 24, y0 - 6, vw * 1.3, vh * 1.05, (0.36 + Math.sin(Game.time * 0.5) * 0.05) * day * (1 - (SkY.storm || 0) * 0.8)); ctx.restore(); skStorm(x0, y0, vw, vh); return; }
     const x1 = x0 + Game.vw / Game.cam.scale, y1 = y0 + Game.vh / Game.cam.scale, t = Game.time, L = [], n = S.stones || 0, see = (x, y) => x > x0 - 130 && x < x1 + 130 && y > y0 - 130 && y < y1 + 130;
     if (a === 2) { for (const l of skLamps()) if (see(l.x, l.y)) L.push([l.x, l.y + 6, 84 * l.r, l.col, 0.42]); if (see(110.5 * TILE, 197 * TILE)) L.push([110.5 * TILE, 200 * TILE, 110, '#8fb4ff', 0.12]); }
     if (a === 3) { if (see(ARENA[0], ARENA[1])) { L.push([ARENA[0], ARENA[1] - 196, 120, '#8f4cff', 0.3]); L.push([ARENA[0], ARENA[1], 190, '#6a3cc8', 0.1]); for (const d of [-110, 110]) L.push([ARENA[0] + d, ARENA[1] + 20, 120, '#6a3cc8', 0.07]); } for (const e of creatures) if (e.type === 'vane' && !e.dead) L.push([e.x, e.y + 2, 74, '#a050ff', 0.16]); }
@@ -886,4 +962,45 @@ function skFx(c, tx0, ty0, tx1, ty1, t) {
   const ch = lvCanHit; lvCanHit = function (ax, ay, bx, by) { if (!W.lv || !sky(ax, ay) || !sky(bx, by)) return ch(ax, ay, bx, by); const a = lvl(ax, ay), b = lvl(bx, by); return a[1] >= b[0] && a[0] <= b[1]; };
   const ls = lvShots; lvShots = function () { ls(); if (W.lv) for (const s of shots) if (sky(s.x, s.y)) { const top = lvl(s.x, s.y)[1]; if (s.lv === undefined) s.lv = top; else if (top > s.lv) { s.life = 0; burst(s.x, s.y, '#c2bed8', 3, 40); } } };
   const hp = hurtPlayer; hurtPlayer = function (dmg, fx, fy) { if (fx !== undefined && W.lv && sky(fx, fy) && sky(P.x, P.y) && lvl(fx, fy)[1] < lvl(P.x, P.y)[0]) return false; return hp(dmg, fx, fy); };
+}
+
+// ---------- The Crystal Sentry: a tall crystal afloat in a broken ring of cloud-stone, with one great lens ----------
+// Front: the lens, and the ring closed round it. Back: the ring is open and a raw pink crystal shows. (e.fa is the way it faces.)
+ART_FOES.sentry = (c, e) => ART_FOES.frame(c, e, { sh: [12.5, 4.8, 0.3], flip: false, R: 44 }, (q, t) => {
+  const fa = e.fa === undefined ? 0.85 : e.fa, dx = Math.cos(fa), dy = Math.sin(fa), bob = Math.sin(t * 2.6) * 1.5, y0 = -9 + bob;
+  const w = e.atk === 'windup' ? clamp(e.atkT, 0, 1) : 0, beam = e.atk === 'strike' ? 1 : 0, rec = e.atk === 'recover', hot = Math.max(w, beam), dim = rec ? 0.55 : 1;
+  const glow = (x, y, r, col, a) => skGlow(q, x, y, r, col, a), parts2 = [];
+  const add = (z, fn) => parts2.push([z, fn]);
+  // crumbs of stone hanging under it
+  for (let i = 0; i < 3; i++) { const a = t * 0.9 + i * 2.1, x = Math.cos(a) * 6, y = y0 + 9 + Math.sin(a) * 2.2 + i % 2; poly(q, [x - 2, y, x, y - 1.8, x + 2, y - 0.4, x + 0.6, y + 2], '#6f6aa0'); poly(q, [x - 2, y, x, y - 1.8, x + 0.4, y], '#d9d6ee'); }
+  // the crystal in the middle: it fills with light from the bottom while it charges
+  add(0, () => {
+    const h = 27, X = 0, Y = y0 + 5, W = 7.4; glow(X, Y - 14, 19 + hot * 9, '#8fe4ff', (0.3 + hot * 0.6) * dim);
+    poly(q, [X, Y - h - 1.4, X + W + 1.2, Y - h * 0.6, X + W + 1, Y - 4, X, Y + 6.4, X - W - 1, Y - 4, X - W - 1.2, Y - h * 0.6], '#1e2a66');
+    poly(q, [X, Y - h, X - W, Y - h * 0.6, X - W, Y - 4, X - 1.4, Y - 1.6, X - 1.4, Y - h * 0.5], rec ? '#7fa6c8' : '#8fdcf6'); poly(q, [X, Y - h, X + W, Y - h * 0.6, X + W, Y - 4, X - 1.4, Y - 1.6, X - 1.4, Y - h * 0.5], rec ? '#41598e' : '#4a83cc');
+    poly(q, [X, Y - h, X - W, Y - h * 0.6, X - 1.4, Y - h * 0.5], rec ? '#c8dcea' : '#f2ffff'); poly(q, [X - W, Y - 4, X - 1.4, Y - 1.6, X, Y + 5], '#5a8fc8'); poly(q, [X + W, Y - 4, X - 1.4, Y - 1.6, X, Y + 5], '#2b4488');
+    if (hot) { q.save(); q.globalAlpha = 0.85; const u = Y + 5 - (h + 5) * hot; q.beginPath(); q.moveTo(X, Y - h); q.lineTo(X + W, Y - h * 0.6); q.lineTo(X + W, Y - 4); q.lineTo(X, Y + 5); q.lineTo(X - W, Y - 4); q.lineTo(X - W, Y - h * 0.6); q.closePath(); q.clip(); q.fillStyle = beam ? '#ffffff' : 'rgba(236,255,255,.8)'; q.fillRect(X - 10, u, 20, 40); q.restore(); }
+    line(q, X, Y - h, X - 1.4, Y - h * 0.5, 'rgba(255,255,255,.9)', 0.9); line(q, X - 1.4, Y - h * 0.5, X - 1.4, Y - 1.6, 'rgba(255,255,255,.5)', 0.8);
+  });
+  // the raw back: pink shards, always glowing a little
+  add(-dy * 0.9, () => { const X = -dx * 9.4, Y = y0 + 2 - dy * 5.6, g = 0.55 + Math.sin(t * 4) * 0.12 + (rec ? 0.35 : 0); glow(X, Y - 3, 12, '#ff6ab4', g);
+    for (const [a, h, l] of [[-3.4, 8, -2.4], [3.2, 9, 2], [0, 13, -0.4]]) { const x = X + a; poly(q, [x - 2.9, Y + 3, x - 2.6 + l * 0.4, Y - h * 0.6, x + l, Y - h, x + 2.7 + l * 0.4, Y - h * 0.5, x + 2.6, Y + 3.2, x, Y + 4.4], '#5e1a56'); poly(q, [x - 2.1, Y + 2.6, x - 1.8 + l * 0.4, Y - h * 0.55, x + l, Y - h + 1, x + 0.2, Y + 3], '#ffa6d6'); poly(q, [x + 0.2, Y + 3, x + l, Y - h + 1, x + 2 + l * 0.4, Y - h * 0.45, x + 1.9, Y + 2.6], '#e0559c'); } });
+  // the ring: seven blocks, closed to the front and open behind
+  for (const k of [-3, -2, -1, 1, 2, 3]) { const sp = 0.6 + (hot ? hot * 0.05 : 0) - (rec ? 0.05 : 0), a = fa + k * sp, X = Math.cos(a) * 14.6, Z = Math.sin(a), Y = y0 + 2 + Z * 8.8 + Math.sin(t * 2.6 + k) * 0.6, wd = 3.1 + Math.abs(Z) * 2.2, ht = 7.4 - Math.abs(k) * 0.7, li = clamp(0.62 - Math.cos(a) * 0.38 - Z * 0.12, 0, 1);
+    add(Z, () => { const top = skRGB([176, 172, 212], [255, 255, 255], li), fc = skRGB([92, 86, 142], [206, 202, 232], li * 0.9), sd = skRGB([70, 64, 120], [150, 146, 192], li);
+      poly(q, [X - wd - 1, Y - ht - 1.6, X, Y - ht - 3.4, X + wd + 1, Y - ht - 1.6, X + wd + 0.9, Y + 2.6, X, Y + 4.4, X - wd - 0.9, Y + 2.6], '#352f66'); poly(q, [X - wd, Y - ht - 0.8, X + 0.4, Y - ht + 0.8, X + 0.4, Y + 3.4, X - wd, Y + 2], fc); poly(q, [X + 0.4, Y - ht + 0.8, X + wd, Y - ht - 0.8, X + wd, Y + 2, X + 0.4, Y + 3.4], sd); poly(q, [X - wd, Y - ht - 0.8, X, Y - ht - 2.6, X + wd, Y - ht - 0.8, X + 0.4, Y - ht + 0.8], top);
+      if (Math.abs(k) === 2) { line(q, X - wd + 1, Y - ht * 0.35, X + 0.2, Y - ht * 0.35 + 1, hot ? '#eaffff' : '#d9ab4e', 1.3); } }); }
+  // the lens, right where the beam leaves it
+  add(dy + 0.35, () => { const X = dx * 13, Y = -8 + dy * 11 + bob * 0.4, rx = 8 * (0.46 + 0.54 * Math.abs(dy)), ry = 8 * (0.86 + 0.14 * Math.abs(dy)), tl = -dx * dy * 0.35, away = dy < -0.3;
+    ell(q, X, Y, rx + 2.2, ry + 2.2, '#352f66', tl); ell(q, X - 0.3, Y - 0.4, rx + 1.4, ry + 1.4, '#a8762c', tl); ell(q, X - 0.7, Y - 0.9, rx + 0.7, ry + 0.7, '#ffdc84', tl);
+    if (away) { ell(q, X, Y, rx - 0.4, ry - 0.4, '#8f8abd', tl); ell(q, X - 1, Y - 1.2, rx - 2, ry - 2.2, '#cfcce6', tl); if (hot) glow(X, Y - 6, 10 + hot * 8, '#c8f6ff', hot); return; }
+    ell(q, X, Y, rx - 0.5, ry - 0.5, '#16265e', tl); ell(q, X, Y + 0.6, rx - 1.3, ry - 1.5, rec ? '#46648e' : '#3f9ad8', tl); ell(q, X, Y + 1.6, (rx - 1.3) * 0.8, (ry - 1.5) * 0.66, rec ? '#7f9cba' : '#a6ecff', tl);
+    const p = 1.5 + hot * 3.6; ell(q, X, Y, p * rx / 8 + 0.6, p + 1.4, rec ? '#2a3a66' : hot ? '#ffffff' : '#0e1a48', tl);
+    if (hot) glow(X, Y, 11 + hot * 9, '#c8f6ff', 0.4 + hot * 0.6); ell(q, X - rx * 0.36, Y - ry * 0.46, rx * 0.26, ry * 0.18, 'rgba(255,255,255,.95)', -0.5); });
+  parts2.sort((a, b) => a[0] - b[0]).forEach((v) => v[1]());
+});
+CREATURES.sentry.note = 'A crystal that floats inside a ring of cloud stone. Its front stops every blow and arrow. It gathers light, then fires a long beam. It turns slowly, so get behind it and hit the pink crystal.';
+{ // its own hint when a blow glances off, in place of the one about crab shells
+  let who = null; const dc = damageCreature; damageCreature = function (c, dmg, dx, dy) { who = c; try { return dc(c, dmg, dx, dy); } finally { who = null; } };
+  const to = tipOnce; tipOnce = function (id, msg) { return id === 'crab' && who && who.type === 'sentry' ? to('sentryback', 'The stone ring stops every hit from the front. Go round it and hit the pink crystal at the back.') : to(id, msg); };
 }
