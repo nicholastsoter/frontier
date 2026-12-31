@@ -324,7 +324,23 @@ function atkTick(dt) {
     strike(c) { c.lick = c.lickMax * c.atkT; lickHit(c); }, land(c) { c.lick = c.lickMax; lickHit(c); return { t: c.got ? 0.9 : 1.15 }; },
     rest(c) { c.lick = c.lickMax * clamp(c.got ? 1 - c.atkT * 3 : 1 - (c.atkT - 0.45) * 3, 0, 1); },
     under(g, e) { if (e.atk === 'windup') tLane(g, e.x, e.y - 2, e.atkA, LICK, 18, e.atkT, 0); },
-    over(g, e) { if (e.atk !== 'strike' && !(e.atk === 'recover' && e.lick > 2)) return; const x0 = e.x + Math.cos(e.atkA) * 9, y0 = e.y - 9, x1 = e.x + Math.cos(e.atkA) * e.lick, y1 = e.y + Math.sin(e.atkA) * e.lick - 4, sag = e.atk === 'recover' && !e.got ? 6 : 0; g.lineCap = 'round'; for (const [w, col, o] of [[8, '#7a2440', 1], [5.6, '#e0607e', 0], [2, '#ffb3c2', -1.2]]) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0 + o); g.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 + sag + o, x1, y1 + o); g.stroke(); } circ(g, x1, y1 + 0.6, 7, '#7a2440'); circ(g, x1, y1, 6, '#e8708c'); ell(g, x1 - 2, y1 - 2.2, 2.4, 1.5, '#ffd6de', -0.6); } });
+    over(g, e) { if (e.atk !== 'strike' && !(e.atk === 'recover' && e.lick > 2)) return;
+      const ca = Math.cos(e.atkA), sa = Math.sin(e.atkA), dir = Math.abs(ca) > 0.12 ? Math.sign(ca) : (e.dx >= 0 ? 1 : -1), tl = e.aimT || 0, t = Game.time;
+      const x0 = e.x + dir * (15 * Math.cos(tl) + Math.sin(tl)), y0 = e.y - 7 + 15 * Math.sin(tl) - Math.cos(tl), x1 = e.x + ca * e.lick, y1 = e.y + sa * e.lick - 4; // from the open mouth to the sticky tip
+      const len = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / len, uy = (y1 - y0) / len, nx = -uy, ny = ux, out = e.atk === 'strike', slack = !out && !e.got;
+      // shooting out it whips a little; lying on the ground after a miss it sags and quivers; reeling you in it is pulled taut
+      const bow = out ? Math.sin(e.atkT * Math.PI) * Math.min(14, len * 0.12) * (dir * (sa >= 0 ? 1 : -1)) : slack ? Math.min(9, len * 0.07) + Math.sin(t * 13) * 1.2 : 0;
+      const at = (u) => { const b = Math.sin(u * Math.PI) * bow + (out ? Math.sin(u * 9 - e.atkT * 16) * 1.6 * u * (1 - u) * 4 : 0); return [x0 + (x1 - x0) * u + nx * b, y0 + (y1 - y0) * u + ny * b + (slack ? Math.sin(u * Math.PI) * 4 : 0)]; };
+      const half = (u) => lerp(4.6, 2.2, Math.min(1, u * 1.6)) + (u > 0.86 ? (u - 0.86) * 16 : 0), N = Math.max(6, Math.round(len / 9)), L = [], Rr = [];
+      for (let i = 0; i <= N; i++) { const u = i / N, [px, py] = at(u), [qx, qy] = at(Math.min(1, u + 0.02)), [rx, ry] = at(Math.max(0, u - 0.02)), dl = Math.hypot(qx - rx, qy - ry) || 1, mx = -(qy - ry) / dl, my = (qx - rx) / dl, h = half(u); L.push([px + mx * h, py + my * h]); Rr.push([px - mx * h, py - my * h]); }
+      const shape = (grow, col) => { g.fillStyle = col; g.beginPath(); L.forEach(([x, y], i) => { const [cx, cy] = at(i / N), X = cx + (x - cx) * grow, Y = cy + (y - cy) * grow; if (i) g.lineTo(X, Y); else g.moveTo(X, Y); }); for (let i = N; i >= 0; i--) { const [cx, cy] = at(i / N); g.lineTo(cx + (Rr[i][0] - cx) * grow, cy + (Rr[i][1] - cy) * grow); } g.closePath(); g.fill(); };
+      g.save(); g.globalAlpha = 0.2; g.translate(0, 7); shape(1, '#10202a'); g.restore(); // its shadow on the ground
+      shape(1.35, '#6a1c38'); shape(1, '#de5f7f');
+      g.lineCap = 'round'; g.strokeStyle = 'rgba(255,196,208,.85)'; g.lineWidth = 1.3; g.beginPath(); for (let i = 0; i <= N; i++) { const [x, y] = at(i / N), h = half(i / N) * 0.45; if (i) g.lineTo(x - 0.4, y - h); else g.moveTo(x - 0.4, y - h); } g.stroke();
+      g.strokeStyle = 'rgba(122,36,64,.55)'; g.lineWidth = 0.9; g.beginPath(); for (let i = 1; i <= N; i++) { const [x, y] = at(i / N); if (i > 1) g.lineTo(x, y + 0.4); else g.moveTo(x, y + 0.4); } g.stroke(); // the groove down the middle
+      const [tx, ty] = at(1), pr = e.got ? 7.6 + Math.sin(t * 20) * 0.6 : out ? 6.6 : 6.2; circ(g, tx, ty + 0.7, pr + 1.1, '#6a1c38'); circ(g, tx, ty, pr, '#ea7390'); ell(g, tx - 2.2, ty - 2.4, 2.6, 1.6, '#ffd9e1', -0.6); circ(g, tx + 1.8, ty + 1.6, 1.1, 'rgba(255,255,255,.55)');
+      if (slack) for (const k of [0.35, 0.62]) { const [dx2, dy2] = at(k); circ(g, dx2, dy2 + 5 + ((t * 9 + k * 20) % 4), 1, 'rgba(210,235,255,.7)'); } // it drips where it lies
+    } });
   const lickHit = (c) => { if (!c.got && atkSeg(P.x, P.y, c.x, c.y, c.x + Math.cos(c.atkA) * c.lick, c.y + Math.sin(c.atkA) * c.lick) < 14 && atkHit(dmgOf(c), c.x, c.y, { melee: 1, ka: Math.atan2(c.y - P.y, c.x - P.x), kb: 330 })) { c.got = 1; sfx('snap'); burst(P.x, P.y - 8, '#e8708c', 6, 70); } };
 
   // ----- Desert -----
@@ -585,7 +601,7 @@ function atkTick(dt) {
   // two bosses of the open world and the caves get a second trick
   const sn = AI.snapper; AI.snapper = function (c, dt, d, dx, dy, hid) { // Old Ironjaw coughs up lumps of bog iron after a bite
     const was = c.state; sn(c, dt, d, dx, dy, hid);
-    if (c.type === 'ironjaw' && was === 'snap' && c.state === 'gasp') { sfx('roar'); const n = c.hp < c.maxHp * 0.5 ? 4 : 3; for (let i = 0; i < n; i++) { const a = rand(TAU), q = i ? rand(50, 95) : 0; atkLob(c, c.x, c.y - 20, P.x + Math.cos(a) * q, P.y + Math.sin(a) * q, 0.8 + i * 0.16, 'cannon', 22, { h: 90, onLand(h) { sfx('bonk'); shake(3); burst(h.x, h.y, '#bfe9ee', 10, 100); } }); } }
+    if (c.type === 'ironjaw' && was === 'snap' && c.state === 'gasp') { sfx('roar'); const n = c.hp < c.maxHp * 0.5 ? 6 : 4; for (let i = 0; i < n; i++) { const a = rand(TAU), q = i ? rand(40, 95) : 0; atkLob(c, c.x, c.y - 20, P.x + Math.cos(a) * q, P.y + Math.sin(a) * q, 0.8 + i * 0.16, 'cannon', 22, { h: 90, onLand(h) { sfx('bonk'); shake(3); burst(h.x, h.y, '#bfe9ee', 10, 100); } }); } }
   };
   const mi = AI.mimic; AI.mimic = function (c, dt, d, dx, dy, hid) { // the Tomb Mimic throws grave gold every third landing
     const was = c.state; mi(c, dt, d, dx, dy, hid);

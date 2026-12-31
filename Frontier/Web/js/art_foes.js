@@ -405,7 +405,8 @@ const ART_FOES = {}, ART_GROUND = G;
     if (lp) e.artLand = e.anim; // remembers the landing, so it can squash
     const since = lp ? 9 : e.anim - (e.artLand === undefined ? -9 : e.artLand), land = since < 0.28 ? 1 - since / 0.28 : 0, k = hopU && e.hopT !== undefined ? clamp(1 - e.hopT / 0.32, 0, 1) : lp ? clamp(1 - e.t / 0.42, 0, 1) : 0, w = W ? wnd(e, 0.6) : 0;
     frame(c, e, { sh: [13 - air * 0.15, 5 - air * 0.06], air, R: 40 }, (q, t, h) => {
-      const br = sin(t * 3.4), tilt = lp ? lerp(-0.5, 0.45, k) * (hopU ? 0.6 : 1) : 0, sx = lp ? 1.06 : 1 + w * 0.1 + land * 0.22, sy = lp ? 0.96 : 1 - w * 0.2 - land * 0.32;
+      const aimK = e.atk === 'windup' ? clamp((e.atkT || 0) * 2.5, 0, 1) : lash ? 1 : 0, aimT = aimK && e.atkA !== undefined ? clamp(Math.atan2(Math.sin(e.atkA), Math.abs(Math.cos(e.atkA)) + 0.25), -0.85, 0.85) * aimK : 0; e.aimT = aimT; // it rears up or dips to point its mouth along the shot
+      const br = sin(t * 3.4), tilt = lp ? lerp(-0.5, 0.45, k) * (hopU ? 0.6 : 1) : aimT, sx = lp ? 1.06 : 1 + w * 0.1 + land * 0.22, sy = lp ? 0.96 : 1 - w * 0.2 - land * 0.32;
       if (W) q.translate(sin(t * 60) * 0.5 * w, 0);
       q.scale(sx, sy); q.translate(0, -7); q.rotate(tilt); q.translate(0, 7);
       const foot = (x, y, pal, a = 0) => at(q, x, y, a, () => blob(q, S([-3, -1.6, 0, -2.2, 3.4, -1.6, 6.4, -0.4, 4.4, 0.4, 6, 1.6, 3, 1.3, 2.6, 2.4, 0, 1.2, -3, 0.8]), pal, 0.35, 0.8));

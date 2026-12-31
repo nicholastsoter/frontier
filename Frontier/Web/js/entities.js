@@ -72,7 +72,8 @@ function updatePlayer(dt) {
       burst(P.x, P.y, '#ffffff', 5, 50, 3, 0.3);
     } else { sfx('deny'); floatText('winded', P.x, P.y - 30, '#6fe0a8'); }
   }
-  if (Input.take('attack') && P.state === 'move' && P.atkCd <= 0 && !P.swim) {
+  P.atkBuf = (P.atkBuf || 0) - dt; if (Input.take('attack')) P.atkBuf = 0.16; // a press just before the last swing ends still counts
+  if (P.atkBuf > 0 && P.state === 'move' && P.atkCd <= 0 && !P.swim) { P.atkBuf = 0;
     // light aim assist: face the nearest threat in reach
     let best = null, bd = 78;
     for (const c of creatures) { if (c.dead || CREATURES[c.type].passive || !vulnerable(c)) continue; const d = dist(P.x, P.y, c.x, c.y) - c.r; if (d < bd) { bd = d; best = c; } }
@@ -406,7 +407,7 @@ const AI = {
         if (!hidden && d < 215 && dist(c.x, c.y, c.hx, c.hy) < 7 * TILE) { if (d > 26) stepTo(c, P.x, P.y, c.rare ? 62 : 50, dt); }
         else stepTo(c, c.hx, c.hy, 30, dt);
         if (Math.random() < 0.12) parts.push({ x: c.x + rand(-9, 9), y: c.y + rand(-5, 5), vx: 0, vy: -14, life: 0.5, max: 0.5, color: 'rgba(220,245,250,.7)', size: rand(2, 4) });
-        if (d < (c.type === 'snapjaw' ? 80 : 54) && c.cd <= 0 && !hidden) { c.state = 'rise'; c.t = 0.6; sfx('charge'); }
+        if (d < (c.type === 'snapjaw' ? 80 : c.type === 'ironjaw' ? 72 : 54) && c.cd <= 0 && !hidden) { c.state = 'rise'; c.t = c.type === 'ironjaw' && c.hp < c.maxHp * 0.5 ? 0.45 : 0.6; sfx('charge'); }
         break;
       case 'rise':
         c.t -= dt;
@@ -416,8 +417,8 @@ const AI = {
           if (c.type === 'snapjaw') { const n = c.hp < c.maxHp * 0.5 ? 12 : 8, off = rand(TAU); for (let i = 0; i < n; i++) fireShot(c.x, c.y - 6, Math.cos(off + (i / n) * TAU), Math.sin(off + (i / n) * TAU), 150, 'water'); }
         }
         break;
-      case 'snap': c.t -= dt; if (c.t <= 0) { c.state = 'gasp'; c.t = 1.7; } break;
-      case 'gasp': c.t -= dt; if (c.t <= 0) { c.state = 'lurk'; c.cd = 1.1; burst(c.x, c.y, '#bfe9ee', 6, 60); } break;
+      case 'snap': c.t -= dt; if (c.t <= 0) { c.state = 'gasp'; c.t = c.type === 'ironjaw' ? (c.hp < c.maxHp * 0.5 ? 0.95 : 1.2) : 1.7; } break; // Old Ironjaw gives a shorter opening, shorter still when hurt
+      case 'gasp': c.t -= dt; if (c.t <= 0) { c.state = 'lurk'; c.cd = c.type === 'ironjaw' ? 0.55 : 1.1; burst(c.x, c.y, '#bfe9ee', 6, 60); } break;
     }
   },
   wolf(c, dt, d, dx, dy, hidden) {
@@ -645,7 +646,7 @@ const AI = {
           sfx('snap'); shake(6); burst(c.x, c.y, '#d6b25f', 24, 150, 4);
           if (dist(c.x, c.y, P.x, P.y) < 92) hurtPlayer(dmgOf(c), c.x, c.y);
           ring(p2 ? 18 : 14); c.state = 'out'; c.t = p2 ? 1.5 : 1.8; c.fired = 0; c.sw = 0;
-          if (p2 && !c.called) { c.called = 1; sfx('roar'); floatText('She calls her brood!', c.x, c.y - 70, '#ffe27a'); for (let i = 0; i < 2; i++) { const k = makeCreature('skitter', c.x + (i ? 90 : -90), c.y + 40); k.seen = true; k.pack = 1; creatures.push(k); } }
+          if (p2 && !c.called) { c.called = 1; sfx('roar'); for (let i = 0; i < 2; i++) { const k = makeCreature('skitter', c.x + (i ? 90 : -90), c.y + 40); k.seen = true; k.pack = 1; creatures.push(k); } }
         }
         break;
       case 'out':
@@ -724,7 +725,7 @@ function updateCreatures(dt) {
     if (!c.seen && d < 190 && !CREATURES[c.type].minor && !(kindOf(c) === 'mimic' && !c.awake)) { c.seen = true; noteCreature(c.type, 'seen'); firstSight(c); }
   }
   creatures = creatures.filter((c) => !c.dead);
-  Game.boss = creatures.find((c) => CREATURES[c.type].boss && c.seen && dist(c.x, c.y, P.x, P.y) < 520 && (c.y > OVER_H * TILE) === (P.y > OVER_H * TILE) && (!String(c.guard || '').startsWith('cave') || c.guard === S.cave) && !labApart(c) && !worldApart(c)) || null; // only a boss you have actually met, not one behind rock in the next cave
+  Game.boss = creatures.find((c) => CREATURES[c.type].boss && c.seen && dist(c.x, c.y, P.x, P.y) < (c === Game.boss ? 400 : c.y > OVER_H * TILE ? 520 : 270) && (c.y > OVER_H * TILE) === (P.y > OVER_H * TILE) && (!String(c.guard || '').startsWith('cave') || c.guard === S.cave) && !labApart(c) && !worldApart(c)) || null; // only a boss you have actually met, not one behind rock in the next cave
 }
 function firstSight(c) {
   if (c.rare) { tipOnce('rare' + S.daily.date, 'An Elder: the oldest and toughest of its kind. Beat it for a crystal shard.'); return; }

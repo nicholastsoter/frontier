@@ -51,7 +51,7 @@ CAVES.push(
 
 // w: settings for the shared boss brain in saga_play.js
 Object.assign(CREATURES, {
-  ironjaw: { dmg: 2, name: 'Old Ironjaw', look: 'snapper', ai: 'snapper', r: 20, hp: 44, xp: 110, boss: true,
+  ironjaw: { dmg: 2, name: 'Old Ironjaw', look: 'snapper', ai: 'snapper', r: 20, hp: 72, xp: 110, boss: true,
     note: 'A snapper grown huge on an island of bog iron. Its bite ring is wide. Step out, then strike while it is up.' },
   seaturtle: { name: 'Reef Turtle', look: 'mossback', ai: 'mossback', r: 13, hp: 999, xp: 0, passive: true, note: 'A gentle old turtle that grazes the flats at low tide.' },
   slimelet: { dmg: 0.5, name: 'Canyon Slime', look: 'slime', ai: 'slime', r: 9, hp: 2, xp: 4, minor: true, note: 'Small, slow and soft. Good practice.' },

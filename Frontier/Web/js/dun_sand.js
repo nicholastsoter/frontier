@@ -199,7 +199,7 @@ if (typeof LABS !== 'undefined' && typeof document !== 'undefined') {
     addProp('sandplug', HX + 32, HY + 9, { r: 0, act: 'Set a blast pod', hz: 1 }); addProp('sandpillar', HX + 20.5, HY + 8.86, { r: 0, act: 'Set a blast pod', hz: 2 });
     addProp('sandrock', 0, 0, { r: 0, side: 'w' }); addProp('sandrock', 0, 0, { r: 0, side: 'e' }); addProp('sandgate', HX + 20.5, HY + 14 - 0.06, { r: 0 });
     addProp('sign', HX + 22.6, HY + 22.4, { r: 6, act: 'Read', hz: 2, title: 'Cut into the stone', text: ['The desert was here before the hall. What it covers, it keeps.'] });
-    addProp('sign', HX + 18.4, HY + 10.4, { r: 6, act: 'Read', hz: 2, title: 'Cut into the stone', text: ['Nine kings raised nine pillars. The ninth was in a hurry.'] });
+    addProp('sign', HX + 18.4, HY + 10.4, { r: 6, act: 'Read', hz: 2, title: 'Cut into the stone', text: ['The last pillar was raised in haste. The masons feared it would one day fall across the gap.'] });
     for (let iy = 0; iy < SH.H; iy++) for (let ix = 0; ix < SH.W; ix++) if (SH.rows[iy][ix] === '#') addProp('sandcol', HX + ix + 0.5, HY + iy + 0.82, { r: 0, v: (ix * 7 + iy) % 3 });
     [['scarab', 5, 10], ['scarab', 12, 9], ['dustdevil', 4, 20], ['scarab', 30, 15], ['golem', 34, 7], ['dustdevil', 30, 22]].forEach(([t, x, y]) => h.spawn(t, HX + x, HY + y, H.gid));
   };
@@ -328,7 +328,7 @@ if (typeof LABS !== 'undefined' && typeof document !== 'undefined') {
   // ---------- Saves ----------
   const as = applyStateToWorld; applyStateToWorld = function () {
     as.apply(this, arguments);
-    T.bombs = []; T.anim = null; T.fall = null; T.slide = null; T.frame = ''; T.bake = {}; HL.things = null; T.push = { w: [0, 0], e: [0, 0] }; W.props.forEach((p) => { if (p.kind === 'sandplug' || p.kind === 'sandpillar') p.fuse = 0; if (p.kind === 'sandplug') p.r = 36; }); // how far off they can be used, not how solid they are: the plug is in reach from anywhere on it and from the tiles all round it
+    T.bombs = []; T.anim = null; T.fall = null; T.slide = null; T.frame = ''; T.bake = {}; HL.things = null; T.push = { w: [0, 0], e: [0, 0] }; W.props.forEach((p) => { if (p.kind === 'sandplug' || p.kind === 'sandpillar') p.fuse = 0; if (p.kind === 'sandplug') p.r = 36; if (p.kind === 'sandpillar') p.r = 30; }); // how far off they can be used, not how solid they are: the plug is in reach from anywhere on it and from the tiles all round it
     const old = S.sand, ok = old && old.v === 1 && [0, 1, 2].includes(old.w) && [0, 1, 2].includes(old.e), tile = (r) => (Array.isArray(r) && r.length === 2 && (SH.rows[r[1]] || '')[r[0]] === '.' ? r : null);
     if (!ok) { // a save from the old halls: keys, tool, Boss Key, map and compass are kept, and you start again at the entrance
       S.sand = SH.start(); if (S.lseen) delete S.lseen[1]; const got = (r) => { const c = HL.chests.find((q) => q.r === r); if (c) S.opened[c.p.id] = 1; };
