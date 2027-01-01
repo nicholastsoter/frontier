@@ -10,7 +10,8 @@ const zoneOf = () => (P.y > OVER_H * TILE ? S.cave : null);
 // The sea creeps up the flats tile by tile: the edge of the sea goes under first, the top of the beach last.
 // tideOver: how far under water a tidal tile is right now (below 0 = dry, 0 to 0.14 = ankle deep and still walkable, more = too deep).
 function tideOver(tx, ty) { return Saga.level - (1 - W.tideD[ti(tx, ty)] / 255) * 0.86 - 0.07; }
-function sagaPhaseSolid(g, tx, ty) { return g === G.TIDE ? tideOver(tx, ty) > 0.14 : g === G.MOON ? nightAmount() < 0.5 : false; }
+function sagaPhaseSolid(g, tx, ty) { return g === G.TIDE ? tideOver(tx, ty) > 0.03 : // any standing water on the flats stops you: you walk the sand, never the sea
+  g === G.MOON ? nightAmount() < 0.5 : false; }
 
 // ---------- New creature brains ----------
 AI.drift = (c, dt, d, dx, dy, hidden) => {
@@ -434,10 +435,20 @@ function sagaUpdate(dt) {
   if (!Saga.warn && !Saga.high) Saga.warned = false;
   if (was && !Saga.high && b === B.COAST) toast('The tide is going out.', 3000);
   // caught by the tide, or on the Moon Road at dawn
-  const sg = Saga.safe && !(groundAtPx(Saga.safe[0], Saga.safe[1]) === G.TIDE && tideOver(Math.floor(Saga.safe[0] / TILE), Math.floor(Saga.safe[1] / TILE)) > 0.14) ? G.SAND : G.TIDE;
+  let sg = G.TIDE;
   const ptx = Math.floor(P.x / TILE), pty = Math.floor(P.y / TILE), wet = g === G.TIDE ? tideOver(ptx, pty) : -1;
+  if (g === G.TIDE && wet > 0.03 && (!Saga.safe || (groundAtPx(Saga.safe[0], Saga.safe[1]) === G.TIDE && tideOver(Math.floor(Saga.safe[0] / TILE), Math.floor(Saga.safe[1] / TILE)) > 0.03))) { // the place he last stood dry is under water too: find the nearest dry sand
+    let best = null, bd = 1e9; for (let dy = -18; dy <= 18; dy++) for (let dx = -18; dx <= 18; dx++) { const x = ptx + dx, y = pty + dy; if (!inMap(x, y) || !walkable(x, y)) continue; const q = W.ground[ti(x, y)]; if (q === G.SEA || q === G.DEEP || q === G.SHALLOW || (q === G.TIDE && tideOver(x, y) > -0.1)) continue; const d = dx * dx + dy * dy; if (d < bd) { bd = d; best = [(x + 0.5) * TILE, (y + 0.5) * TILE]; } }
+    if (best) Saga.safe = best;
+  }
+  sg = Saga.safe && !(groundAtPx(Saga.safe[0], Saga.safe[1]) === G.TIDE && tideOver(Math.floor(Saga.safe[0] / TILE), Math.floor(Saga.safe[1] / TILE)) > 0.03) ? G.SAND : G.TIDE;
   if (wet > 0 && wet <= 0.14 && P.moving && Math.random() < dt * 8) ringFx(P.x, P.y + 4, 12, 'rgba(255,255,255,.5)', 0.4); // wading
-  if ((g === G.TIDE || g === G.MOON) && sagaPhaseSolid(g, ptx, pty) && sg !== G.TIDE && sg !== G.MOON && !Game.dead) {
+  if (g === G.TIDE && sagaPhaseSolid(g, ptx, pty) && sg !== G.TIDE && !Game.dead) {
+    // the tide has come in under him: the swash carries him up the beach to dry sand. No jump, no hurt.
+    const dx = Saga.safe[0] - P.x, dy = Saga.safe[1] - P.y, l = Math.hypot(dx, dy), st = Math.min(l, 250 * dt);
+    if (l > 1) { P.x += dx / l * st; P.y += dy / l * st; P.fx = dx / l; P.fy = dy / l; } P.kx = P.ky = 0; P.moving = true;
+    if (Math.random() < dt * 14) ringFx(P.x, P.y + 4, 14, 'rgba(255,255,255,.55)', 0.4);
+  } else if (g === G.MOON && sagaPhaseSolid(g, ptx, pty) && sg !== G.TIDE && sg !== G.MOON && !Game.dead) {
     P.x = Saga.safe[0]; P.y = Saga.safe[1]; P.kx = P.ky = 0; Game.cam.x = P.x; Game.cam.y = P.y; S.p.hp = Math.max(0.5, S.p.hp - 0.5); P.inv = 1; Game.redFlash = 0.3; sfx('hurt'); refreshHUD();
     toast(g === G.TIDE ? 'The tide throws you back up the beach.' : 'The Moon Road fades under you with the daylight.', 4000);
   } else if ((g !== G.MOON && g !== G.DEEP && g !== G.SHALLOW && (g !== G.TIDE || wet < -0.12)) && !Saga.lock) Saga.safe = [P.x, P.y]; // dry ground well above the water line
