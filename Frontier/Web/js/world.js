@@ -465,7 +465,7 @@ function solidRect(tx, ty) {
   if (!inMap(tx, ty)) { _rect[0] = px; _rect[1] = py; _rect[2] = px + TILE; _rect[3] = py + TILE; return _rect; }
   const i = ti(tx, ty), o = W.obj[i];
   let g = W.ground[i];
-  if (g === G.DEEP && W.swim) g = G.SHALLOW; else if (g > 16 && sagaPhaseSolid(g, tx, ty)) g = G.CLIFF;
+  if (g === G.DEEP && W.swim) g = G.SHALLOW; else if (g > 16 && !(W.wade && g === G.TIDE) && sagaPhaseSolid(g, tx, ty)) g = G.CLIFF; // W.wade: creatures wade the flooded flats, only the explorer is stopped by the tide
   if (SOLID_G(g) || o === O.WALL || o === O.HEDGE || o === O.BRAMBLE || o === O.GATE || blockAt(tx, ty)) { _rect[0] = px; _rect[1] = py; _rect[2] = px + TILE; _rect[3] = py + TILE; return _rect; }
   if (TREE_O(o)) { _rect[0] = px + 9; _rect[1] = py + 12; _rect[2] = px + 23; _rect[3] = py + 28; return _rect; }
   if (o === O.DRIFT) { _rect[0] = px; _rect[1] = py; _rect[2] = px + TILE; _rect[3] = py + TILE; return _rect; }

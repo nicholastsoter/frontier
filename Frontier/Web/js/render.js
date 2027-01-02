@@ -10,7 +10,7 @@ let amb = [];
 
 function resize() {
   const box = $('game').getBoundingClientRect(), w = Math.max(200, box.width), h = Math.max(200, box.height);
-  DPR = Math.max(1, Math.min(window.devicePixelRatio || 1, 2) * Perf.quality);
+  DPR = Math.max(1, Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(3.4e6 / (w * h))) * Perf.quality); // a phone is drawn at full sharpness; a big laptop window is capped at about 3.4 million pixels
   view.width = Math.round(w * DPR); view.height = Math.round(h * DPR);
   Game.vw = w; Game.vh = h;
   Game.cam.scale = clamp(Math.max(Math.min(w, h) / (TILE * 12.5), Math.max(w, h) / (TILE * 26)), 1, 3.4);
@@ -128,7 +128,7 @@ function getChunk(cx, cy) {
     else { c.fillStyle = y < 0 ? PAL.cliffTop : PAL.land[B.SAND][0]; c.fillRect(x * TILE, y * TILE, TILE + 0.5, TILE + 0.5); }
   }
   chunks.set(key, cv);
-  if (chunks.size > 48) chunks.delete(chunks.keys().next().value);
+  if (chunks.size > 60) chunks.delete(chunks.keys().next().value);
   return cv;
 }
 function flushDirty() {

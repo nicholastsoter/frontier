@@ -15,8 +15,13 @@ struct GameView: UIViewRepresentable {
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
         config.userContentController.add(context.coordinator, name: "haptic")
+        config.userContentController.add(context.coordinator, name: "store")
+        // Hand the game the saves this app has kept, before any of the game's own code runs (see Web/js/native_store.js).
+        let handoff = WKUserScript(source: "window.__nativeStore = \(SaveVault.shared.json());", injectionTime: .atDocumentStart, forMainFrameOnly: true)
+        config.userContentController.addUserScript(handoff)
 
         let webView = WKWebView(frame: .zero, configuration: config)
+        webView.navigationDelegate = context.coordinator
         webView.isOpaque = false
         webView.backgroundColor = UIColor(red: 0.06, green: 0.12, blue: 0.16, alpha: 1)
         webView.scrollView.backgroundColor = webView.backgroundColor
@@ -24,18 +29,26 @@ struct GameView: UIViewRepresentable {
         webView.scrollView.bounces = false
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.allowsLinkPreview = false
+        webView.allowsBackForwardNavigationGestures = false
         #if DEBUG
         if #available(iOS 16.4, *) { webView.isInspectable = true } // Safari > Develop menu can inspect the game
         #endif
-        webView.load(URLRequest(url: URL(string: "frontier://game/index.html")!))
+        webView.load(URLRequest(url: GameView.home))
         return webView
     }
 
     func updateUIView(_ uiView: WKWebView, context: Context) {}
 
-    /// Receives haptic requests from js/audio.js.
-    final class Coordinator: NSObject, WKScriptMessageHandler {
+    static let home = URL(string: "frontier://game/index.html")!
+
+    /// Receives haptic requests from js/audio.js and save copies from js/native_store.js, and keeps the web view on the game.
+    final class Coordinator: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+            if message.name == "store" {
+                guard let body = message.body as? [String: Any], let key = body["key"] as? String else { return }
+                SaveVault.shared.put(key: key, value: body["value"] as? String)
+                return
+            }
             guard let kind = message.body as? String else { return }
             switch kind {
             case "light": UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -45,6 +58,64 @@ struct GameView: UIViewRepresentable {
             default: break
             }
         }
+
+        /// The app only ever shows its own bundled game. Anything that tries to go elsewhere is refused, so the app never opens the network.
+        func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+            let scheme = navigationAction.request.url?.scheme?.lowercased() ?? ""
+            decisionHandler(scheme == "frontier" || scheme == "about" ? .allow : .cancel)
+        }
+
+        /// iOS can shut the web view's process down when memory is short, which leaves a blank screen. Start the game again; the save is intact.
+        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+            webView.load(URLRequest(url: GameView.home))
+        }
+    }
+}
+
+/// The app's own copy of everything the game saves.
+/// The game writes its save to the web view's storage; each write is also sent here and kept as a file in Application Support,
+/// which iOS includes in device backups and does not clear to free space. On launch the copies are handed back to the game.
+final class SaveVault {
+    static let shared = SaveVault()
+    private let queue = DispatchQueue(label: "frontier.savevault")
+    private let folder: URL
+
+    private init() {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first ?? FileManager.default.temporaryDirectory
+        folder = base.appendingPathComponent("FrontierSaves", isDirectory: true)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    }
+
+    /// Only plain key names become file names: letters, digits, dot, dash and underscore.
+    private func file(for key: String) -> URL? {
+        let allowed = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-")
+        guard !key.isEmpty, key.count <= 80, key.hasPrefix("frontier"), key.unicodeScalars.allSatisfy({ allowed.contains($0) }) else { return nil }
+        return folder.appendingPathComponent(key + ".txt")
+    }
+
+    /// Writes one saved value, or removes it when the game deletes its save. Done off the main thread, and atomically, so a crash cannot leave half a file.
+    func put(key: String, value: String?) {
+        guard let url = file(for: key) else { return }
+        queue.async {
+            if let value = value { try? Data(value.utf8).write(to: url, options: .atomic) }
+            else { try? FileManager.default.removeItem(at: url) }
+        }
+    }
+
+    /// Every kept value as one JSON object, ready to be placed in the page. "{}" when there is nothing yet.
+    func json() -> String {
+        var all: [String: String] = [:]
+        queue.sync {
+            let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+            for url in files where url.pathExtension == "txt" {
+                if let data = try? Data(contentsOf: url), let text = String(data: data, encoding: .utf8) {
+                    all[url.deletingPathExtension().lastPathComponent] = text
+                }
+            }
+        }
+        guard let data = try? JSONSerialization.data(withJSONObject: all, options: []), let text = String(data: data, encoding: .utf8) else { return "{}" }
+        // U+2028 and U+2029 are legal in JSON but end a line in JavaScript source.
+        return text.replacingOccurrences(of: "\u{2028}", with: "\\u2028").replacingOccurrences(of: "\u{2029}", with: "\\u2029")
     }
 }
 

@@ -47,3 +47,28 @@ function spawnSpot(type, x, y) {
   if (best) { d.x = best[0]; d.y = best[1]; d.vx = d.vy = 0; } else drops.splice(n, 1);
   return r;
 }; }
+
+/* The tide and the creatures of the coast. The flooded flats stop the explorer, but they used to stop the drowned crew too, so a skeleton
+   that was standing on the sand when the tide came in sat stuck and shaking in the water. Creatures now wade: they walk through the
+   shallows to the shore, drawn waist-deep with a ring of water round them. */
+{
+  const mb = moveBody; moveBody = function (e, dx, dy, r, fly) { if (e === P) return mb(e, dx, dy, r, fly); W.wade = true; try { return mb(e, dx, dy, r, fly); } finally { W.wade = false; } };
+  const rb = resolveBody; resolveBody = function (e, r, fly) { if (e === P || W.wade) return rb(e, r, fly); W.wade = true; try { return rb(e, r, fly); } finally { W.wade = false; } };
+  // the drowned crew do not stand about in the sea: one caught in the water keeps walking until it is on dry sand
+  const uc = updateCreatures; updateCreatures = function (dt) {
+    uc(dt);
+    for (const c of creatures) { const d = CREATURES[c.type]; if (c.dead || !d || d.look !== 'skel' || c.y > OVER_H * TILE || c.stun > 0) continue;
+      const tx = Math.floor(c.x / TILE), ty = Math.floor(c.y / TILE); if (!inMap(tx, ty) || W.ground[ti(tx, ty)] !== G.TIDE || tideOver(tx, ty) <= 0.03) continue;
+      const near = dist(c.x, c.y, P.x, P.y) < 420, gx = near ? P.x : c.hx, gy = near ? P.y : c.hy, l = Math.hypot(gx - c.x, gy - c.y); if (l < 24) continue;
+      const ux = (gx - c.x) / l, uy = (gy - c.y) / l; moveBody(c, ux * 58 * dt, uy * 58 * dt, c.r); c.dx = ux; c.dy = uy; c.moving = true; }
+  };
+  const dc = drawCreature; drawCreature = function (c, e) {
+    const d = CREATURES[e.type]; if (!d || d.fly || e.y > OVER_H * TILE || e.dead) return dc(c, e);
+    const tx = Math.floor(e.x / TILE), ty = Math.floor(e.y / TILE); if (!inMap(tx, ty) || W.ground[ti(tx, ty)] !== G.TIDE) return dc(c, e);
+    const wet = tideOver(tx, ty); if (wet <= 0.03) return dc(c, e);
+    const r = e.r || 12, sink = Math.min(r * 0.9, 4 + wet * 26), t = Game.time;
+    c.save(); c.beginPath(); c.rect(e.x - r * 4, e.y - r * 7, r * 8, r * 7); c.clip(); c.translate(0, sink); try { dc(c, e); } finally { c.restore(); }
+    c.save(); c.lineWidth = 1.5; c.strokeStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.ellipse(e.x, e.y - 0.5, r * 0.95, r * 0.32, 0, 0, TAU); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,' + (0.18 + 0.12 * Math.sin(t * 3 + e.x)) + ')'; c.beginPath(); c.ellipse(e.x, e.y, r * 1.4, r * 0.46, 0, 0, TAU); c.stroke(); c.restore();
+  };
+}

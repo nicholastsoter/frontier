@@ -232,8 +232,9 @@ function useTonic() {
 }
 
 // ---------- Creatures ----------
+const BOSS_HP = 2; // every boss and mini-boss takes twice the beating it used to
 function makeCreature(type, x, y, rare) {
-  const d = CREATURES[type], hp = d.hp * (rare ? 3 : 1);
+  const d = CREATURES[type], hp = d.hp * (rare ? 3 : 1) * (d.boss && type !== 'vane0' ? BOSS_HP : 1);
   const k = d.look || type;
   return sagaTier({ size: type === 'slimemom' ? 3 : 2, type, x, y, hx: x, hy: y, r: d.r * (rare ? 1.3 : 1), hp, maxHp: hp, state: type === 'briar' || type === 'queen' || type === 'alpha' ? 'intro' : k === 'snapper' ? 'lurk' : k === 'skitter' ? 'burrow' : 'idle',
     t: type === 'briar' || type === 'queen' || type === 'alpha' ? 1.4 : rand(1, 3), vx: 0, vy: 0, hitCd: 0, cd: rand(1, 2.5), wt: 0, flash: 0, kx: 0, ky: 0, dx: 0, dy: 1, tx: x, ty: y, wx: x, wy: y,

@@ -60,7 +60,11 @@ function frame(now) {
   if (raw < 0.25) { Perf.acc += raw; Perf.n++; }
   if (Perf.n >= 120 && artLost()) rebuildArt(); // about every two seconds: has the phone thrown the drawn art away?
   if (Perf.n >= 120) {
-    if (Game.mode === 'play' && Perf.acc / Perf.n > 0.0205 && Perf.quality > 0.5) { Perf.quality = Math.max(0.5, Perf.quality - 0.17); resize(); }
+    const avg = Perf.acc / Perf.n;
+    // A phone in Low Power Mode, or a browser saving battery, holds the game at 30 frames a second however little there is to draw.
+    // Lowering the sharpness does nothing for that, so if a step down did not make frames come faster it is taken back and not tried again.
+    if (Perf.tried) { if (avg > Perf.tried * 0.9) { Perf.quality = Math.min(1, Perf.quality + 0.17); Perf.capped = true; resize(); } Perf.tried = 0; }
+    else if (Game.mode === 'play' && avg > 0.0205 && Perf.quality > 0.5 && !Perf.capped) { Perf.tried = avg; Perf.quality = Math.max(0.5, Perf.quality - 0.17); resize(); }
     Perf.acc = Perf.n = 0;
   }
   Game.time += dt;
@@ -87,7 +91,7 @@ function boot() {
   const titleHome = () => {
     fresh.dataset.sure = ''; fresh.textContent = 'New expedition'; fresh.classList.toggle('primary', !saved); cont.classList.toggle('hidden', !saved);
     if (saved) cont.innerHTML = 'Continue<small>Level ' + S.p.lvl + ', ' + completion().pct + '% explored</small>';
-    fine.textContent = saved && todayStr() !== (S.daily && S.daily.date) ? 'New bounties are waiting on the camp board.' : 'Progress saves in this browser.';
+    fine.textContent = saved && todayStr() !== (S.daily && S.daily.date) ? 'New bounties are waiting on the camp board.' : 'Progress saves automatically.';
   };
   if (saved) applyStateToWorld();
   titleHome();
